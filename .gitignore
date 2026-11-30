@@ -1,0 +1,15 @@
+target/
+node_modules/
+frontend/coverage/
+.m2/
+.venv/
+models/
+data/
+runtime/
+tools/
+__pycache__/
+*.pyc
+.idea/
+*.iml
+dist/
+/安装包制作/
