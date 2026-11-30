@@ -1,6 +1,8 @@
 # 拾光 · 失物招领系统
 
-中文失物招领网站，使用 **Spring + Spring MVC + MyBatis**，SQLite 本地数据库，BGE 中文模型辅助语义检索。项目采用显式 SSM 配置，不依赖 Spring Boot。
+中文失物招领网站，前端使用 **Vue 3 + Vite**，后端使用 **Spring + Spring MVC + MyBatis**，SQLite 本地数据库，BGE 中文模型辅助语义检索。项目采用显式 SSM 配置，不依赖 Spring Boot。
+
+2026-11-27：源码已迁移至 Vue 3，保留暖色界面和现有业务流程。页面源文件在 `frontend/`，项目构建自动完成前端测试、生产编译和 Java 资源打包。Vue 版 EXE 已生成于 `dist/v1.2.0/`，运行编译后的系统不需要 Node.js。启动稳定性与安装验收范围见测试记录第 14 节；1.1.2 保留为历史安装包。
 
 ## 先看文档
 
@@ -54,7 +56,7 @@
 
 ## 开发与重建
 
-需要 JDK 21、Maven 3.9+、Python 3.13。当前机器直接使用已安装的 JDK 和 IDEA 自带 Maven；脚本也优先识别 PATH 中的 mvn.cmd。
+需要 JDK 21、Maven 3.9+、Python 3.13，以及构建前端所需的 Node.js 22.12+ 或 24+（本机验证使用 24.13.0，npm 11.6.2）。当前机器直接使用已安装的 JDK 和 IDEA 自带 Maven；脚本也优先识别 PATH 中的 mvn.cmd。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
@@ -62,7 +64,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\stop.ps1
 ```
 
-构建产物是 `target/lost-found-1.0.0.jar` 和 `target/dependency/`，Java 主类 `cn.campus.lostfound.Server`，数据库自动初始化。数据库路径用 JVM 参数 `-Dapp.data=绝对目录`，端口用 `-Dapp.port=8080`，模型地址用 `-Dapp.ai=http://127.0.0.1:8765`；启动脚本支持 `-Port`、`-AiPort`、`-WithoutAI`、`-NoBrowser`（不自动打开浏览器）。
+构建产物是 `target/lost-found-1.0.0.jar` 和 `target/dependency/`，Java 主类 `cn.campus.lostfound.Server`，数据库自动初始化。数据库路径用 JVM 参数 `-Dapp.data=绝对目录`，端口用 `-Dapp.port=8080`，模型地址用 `-Dapp.ai=http://127.0.0.1:8765`；启动脚本支持 `-Port`、`-AiPort`、`-WithoutAI`、`-NoBrowser`（不自动打开浏览器）、`-DataHome`（数据与日志的上级目录）、`-StartupTimeout`（默认 180 秒，最长 600 秒）。停止脚本支持相同的 `-DataHome`。
+
+根目录三个 CMD 入口已更新；启动成功后窗口退出，失败时保留错误提示和非零退出码。源码版与安装版共用 `scripts/service_runtime.ps1`，串行处理同一数据目录的启动/停止；重复启动复用进程，单个服务中断后再次启动补齐缺失服务。启动前检查端口，失败仅回滚本次创建的服务。最近成功启动结果见 `runtime/last-startup.json`，模型加载阶段见 `runtime/ai.err.log`。不要同时启动源码版与安装版的默认端口。
+
+Maven 的 generate-resources 阶段调用 `scripts/build_frontend.ps1`，依据 `frontend/package-lock.json` 安装依赖，运行 Vue 交互测试并生成 `target/frontend/`；资源随后进入 JAR 的 `static/`。首次构建需要联网获取 npm 和 Maven 依赖。`scripts/build.ps1 -SkipTests` 同时跳过前后端测试，仍编译 Vue。前端依赖锁定及开发测试依赖覆盖版本在 `frontend/package.json` 中维护。
+
+前端单独开发可在 `frontend` 内执行 `npm ci`、`npm run dev`，打开终端给出的 `/assets/` 地址；Vite 将 `/api` 和 `/media` 转发到本机 8080 后端。正式使用仍运行根目录启动入口，由 Java 提供生产页面。前端按页面组件、表单组件和 `useApplication.js` 集中请求与会话状态拆分，采用预编译模板，兼容现有禁止内联脚本和 eval 的 CSP。
 
 本机 `.venv` 使用 `--system-site-packages` 只读复用现有 CPU PyTorch 等依赖，未改动全局包。迁移到其他电脑建议使用独立环境安装 `ai/requirements.txt`；依赖与硬件兼容性需重新验证，不直接复制当前虚拟环境。
 
@@ -80,11 +88,15 @@ python -m venv .venv
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
 .\.venv\Scripts\python.exe scripts\smoke_test.py
 .\.venv\Scripts\python.exe ai\evaluate.py
-node --check src\main\resources\static\app.js
 node scripts\test_frontend.cjs
+python scripts\verify_vue_migration.py
 ```
 
-构建命令运行 Java 集成测试；smoke_test.py 和 ai/evaluate.py 需要网站及模型已经启动；JavaScript 语法与前端行为检查无需启动服务。联调会创建临时测试数据并在成功后结束其业务、逻辑删除和匿名化账号；异常中断时可由管理员按 `smoke_` 前缀清理。运行脚本前请不要在测试账号中填写真实个人信息。本轮独立环境的搜索验收结果见 docs/优化联调结果.json，相关运行范围见测试与部署记录第 9 节。
+构建命令运行 Vue 组件交互与 Java 集成测试；`node scripts/test_frontend.cjs` 为独立 Vue 测试入口，无需启动服务。`verify_vue_migration.py` 自动在 `target/` 新建隔离数据库、以 18080 端口启动生产 JAR，验证静态资源、CSP 和业务流程后停止服务；默认验证关键词降级，可传 `--ai http://127.0.0.1:8765` 验证已运行的模型。不会写入正式或安装版数据。
+
+2026-11-27 已分别完成关键词降级与真实 BGE 在线混合检索联调，各 7 项通过；证据为 `docs/Vue迁移关键词HTTP验收.json` 与 `docs/Vue迁移HTTP验收.json`。模型在线联通不等于独立准确率或性能评测；完整启动曾等待失败，恢复服务后尚未查明冷启动原因，详见测试与部署记录第 13.1 节。
+
+smoke_test.py 和 ai/evaluate.py 需要网站及模型已经启动；既有 smoke 联调会创建临时测试数据并在成功后结束其业务、逻辑删除和匿名化账号；异常中断时可由管理员按 `smoke_` 前缀清理。运行脚本前请不要在测试账号中填写真实个人信息。历史独立环境搜索验收结果见 docs/优化联调结果.json，相关运行范围见测试与部署记录第 9 节。
 
 检索评测为 18 条人工构造物品、15 条查询，对比词片段基线与原始语义排序；并非真实业务准确率。混合检索规则另有集成和真实 HTTP 联调验证。详细结果见 docs 下的 JSON 与测试记录。
 
@@ -94,13 +106,13 @@ node scripts\test_frontend.cjs
 
 第一版支持 SQLite，未实现 MySQL 适配；图片支持 JPEG/PNG，不支持 WebP。未提供邮件短信、密码找回、地图距离和生产级向量数据库。1000 条候选的完整性能目标尚未验收；大量新文本首次编码可能超时并降级。网页响应式样式已编写，但本次自动浏览器环境无法完成可视化验收；实际浏览器和移动端外观仍需人工确认。上线需补充 HTTPS、部署配置、备份、附件保留策略和真实数据检索评测。
 
-## Windows 离线安装版（1.1.2，2026-11-21）
+## Windows 离线安装版（1.2.0，2026-11-27）
 
-普通使用者可使用 `dist/v1.1.2/Shiguang-Setup-1.1.2-x64.exe`，安装后通过桌面“拾光失物招领系统”启动。该安装包面向 Windows 10 1809 及以上的 x64 系统，内置 Temurin Java 21、CPython 3.13.3、CPU AI 依赖和 BGE 中文模型，运行时无需再下载这些环境。GitHub 的“Download ZIP”提供源码，安装包需单独上传至 Releases。
+普通使用者可使用 `dist/v1.2.0/Shiguang-Setup-1.2.0-x64.exe`，安装后通过桌面“拾光失物招领系统”或安装目录的“启动系统.cmd”启动。该安装包包含 Vue 生产页面，面向 Windows 10 1809 及以上的 x64 系统，内置 Temurin Java 21、CPython 3.13.3、CPU AI 依赖和 BGE 中文模型，运行时无需再下载这些环境，也无需 Node.js。GitHub 的“Download ZIP”提供源码，安装包需单独上传至 Releases。
 
 安装包只包含程序、依赖和模型，首次启动自动创建新数据库，管理员账号 `admin`、默认密码 `123456`。开始菜单提供停止服务、查看管理员账号、打开数据目录和卸载入口。安装版的数据及日志位于 `%LOCALAPPDATA%\\ShiguangLostFound`；更新和卸载默认保留该目录。每台电脑的数据相互独立，网站仅在本机访问。
 
-本地制作安装包的程序、专用验证脚本、安装说明及历史验收资料统一保存在 `安装包制作/`，该目录仅供本机维护，已排除 Git 提交及源码上传范围。制作入口为本机 `安装包制作/制作安装包.cmd`，开发机需要 Python 3.13、AI 依赖、JDK 21 和 Maven；首次打包需联网获取官方运行环境与编译工具。
+本地制作安装包的程序、专用验证脚本、安装说明及历史验收资料统一保存在 `安装包制作/`，该目录仅供本机维护，已排除 Git 提交及源码上传范围。制作入口为本机 `安装包制作/制作安装包.cmd`，开发机需要 Python 3.13、AI 依赖、JDK 21、Maven 和 Node.js；首次打包需联网获取官方运行环境与编译工具。Vue 生产资源由项目构建写入 JAR，安装版运行时无需 Node.js 或 npm。
 
 后续每个版本的源码更新说明、安装包、校验文件、安装说明和发行说明统一放在 `dist/v版本号/`。源码仅提供一份说明文档，写明实际改动、要上传的本地路径和需移除的旧文件，不再额外复制源码目录。源码仓库保留网站、AI 服务、通用开发脚本和项目文档；安装包及其使用说明通过 Releases 单独提供。打包程序不随源码上传副本提供。
 

@@ -1,24 +1,33 @@
 import json
+import logging
 import os
 from collections import OrderedDict
 from pathlib import Path
 import threading
+import time
 from typing import Annotated
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 
+startup_started = time.perf_counter()
+startup_logger = logging.getLogger('uvicorn.error')
+startup_logger.info('AI startup: importing local runtime')
 import torch
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from transformers import AutoModel, AutoTokenizer
 
+startup_logger.info('AI startup: runtime imported in %.2fs', time.perf_counter() - startup_started)
+
 MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / "models" / "bge-small-zh-v1.5"
 manifest = json.loads((MODEL_DIRECTORY / "manifest.json").read_text(encoding="utf-8"))
 torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
+startup_logger.info('AI startup: loading local tokenizer and model')
 tokenizer = AutoTokenizer.from_pretrained(MODEL_DIRECTORY, local_files_only=True, trust_remote_code=False)
 model = AutoModel.from_pretrained(MODEL_DIRECTORY, local_files_only=True, trust_remote_code=False).eval()
+startup_logger.info('AI startup: model ready in %.2fs', time.perf_counter() - startup_started)
 cache = OrderedDict()
 lock = threading.Lock()
 app = FastAPI(title="失物招领本地语义检索", docs_url=None, redoc_url=None)
