@@ -56,6 +56,8 @@ def snapshot(database):
 
 
 def main():
+    if '<artifactId>mysql-connector-j</artifactId>' in (ROOT / 'pom.xml').read_text(encoding='utf-8'):
+        raise RuntimeError('This historical SQLite verifier does not support MySQL. Run scripts/verify_mysql.py and scripts/verify_vue_migration.py instead.')
     parser = argparse.ArgumentParser()
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--work', type=Path, default=ROOT / 'target/account-v112-http')

@@ -1,41 +1,45 @@
-PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS users (
- id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL,
- password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('USER','ADMIN')),
- status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','BANNED','DELETED')),
- ban_reason TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
- phone TEXT NOT NULL DEFAULT '', default_address TEXT NOT NULL DEFAULT '', session_version INTEGER NOT NULL DEFAULT 0
-);
+ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, username VARCHAR(64) NOT NULL UNIQUE, display_name VARCHAR(100) NOT NULL,
+ password_hash VARCHAR(255) NOT NULL, role VARCHAR(10) NOT NULL CHECK(role IN ('USER','ADMIN')),
+ status VARCHAR(10) NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE','BANNED','DELETED')),
+ ban_reason VARCHAR(2000) NOT NULL DEFAULT '', created_at VARCHAR(40) NOT NULL,
+ phone VARCHAR(100) NOT NULL DEFAULT '', default_address VARCHAR(100) NOT NULL DEFAULT '', session_version BIGINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS items (
- id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL REFERENCES users(id),
- type TEXT NOT NULL CHECK(type IN ('LOST','FOUND')), title TEXT NOT NULL, category TEXT NOT NULL,
- description TEXT NOT NULL, location TEXT NOT NULL, event_date TEXT NOT NULL, contact TEXT NOT NULL,
- hidden_features TEXT NOT NULL DEFAULT '', status TEXT NOT NULL CHECK(status IN ('PENDING','REJECTED','OPEN','HANDOVER','CLAIMED','RESOLVED','CLOSED')),
- review_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0
-);
+ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, owner_id BIGINT NOT NULL,
+ type VARCHAR(10) NOT NULL CHECK(type IN ('LOST','FOUND')), title VARCHAR(80) NOT NULL, category VARCHAR(40) NOT NULL,
+ description VARCHAR(2000) NOT NULL, location VARCHAR(100) NOT NULL, event_date VARCHAR(10) NOT NULL, contact VARCHAR(200) NOT NULL,
+ hidden_features VARCHAR(500) NOT NULL DEFAULT '', status VARCHAR(12) NOT NULL CHECK(status IN ('PENDING','REJECTED','OPEN','HANDOVER','CLAIMED','RESOLVED','CLOSED')),
+ review_note VARCHAR(2000) NOT NULL DEFAULT '', created_at VARCHAR(40) NOT NULL, updated_at VARCHAR(40) NOT NULL, deleted INT NOT NULL DEFAULT 0,
+ FOREIGN KEY(owner_id) REFERENCES users(id), INDEX items_public(status,type,deleted)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS attachments (
- id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL REFERENCES users(id), stored_name TEXT NOT NULL UNIQUE,
- mime TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('PUBLIC','PROOF')), created_at TEXT NOT NULL
-);
+ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, owner_id BIGINT NOT NULL, stored_name VARCHAR(255) NOT NULL UNIQUE,
+ mime VARCHAR(100) NOT NULL, kind VARCHAR(10) NOT NULL CHECK(kind IN ('PUBLIC','PROOF')), created_at VARCHAR(40) NOT NULL,
+ FOREIGN KEY(owner_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS item_images (
- item_id INTEGER NOT NULL REFERENCES items(id), attachment_id INTEGER NOT NULL UNIQUE REFERENCES attachments(id), PRIMARY KEY(item_id,attachment_id)
-);
+ item_id BIGINT NOT NULL, attachment_id BIGINT NOT NULL UNIQUE, PRIMARY KEY(item_id,attachment_id),
+ FOREIGN KEY(item_id) REFERENCES items(id), FOREIGN KEY(attachment_id) REFERENCES attachments(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS claims (
- id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL REFERENCES items(id), applicant_id INTEGER NOT NULL REFERENCES users(id),
- proof TEXT NOT NULL, proof_attachment_id INTEGER REFERENCES attachments(id),
- status TEXT NOT NULL CHECK(status IN ('PENDING','APPROVED','REJECTED','WITHDRAWN','COMPLETED','CANCELLED')),
- review_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-);
-CREATE UNIQUE INDEX IF NOT EXISTS claims_active_user ON claims(item_id,applicant_id) WHERE status IN ('PENDING','APPROVED');
-CREATE UNIQUE INDEX IF NOT EXISTS claims_one_winner ON claims(item_id) WHERE status IN ('APPROVED','COMPLETED');
+ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, item_id BIGINT NOT NULL, applicant_id BIGINT NOT NULL,
+ proof VARCHAR(1500) NOT NULL, proof_attachment_id BIGINT,
+ status VARCHAR(12) NOT NULL CHECK(status IN ('PENDING','APPROVED','REJECTED','WITHDRAWN','COMPLETED','CANCELLED')),
+ review_note VARCHAR(2000) NOT NULL DEFAULT '', created_at VARCHAR(40) NOT NULL, updated_at VARCHAR(40) NOT NULL,
+ active_applicant_id BIGINT GENERATED ALWAYS AS (CASE WHEN status IN ('PENDING','APPROVED') THEN applicant_id ELSE NULL END) STORED,
+ winner_item_id BIGINT GENERATED ALWAYS AS (CASE WHEN status IN ('APPROVED','COMPLETED') THEN item_id ELSE NULL END) STORED,
+ UNIQUE KEY claims_active_user(item_id,active_applicant_id), UNIQUE KEY claims_one_winner(winner_item_id),
+ FOREIGN KEY(item_id) REFERENCES items(id), FOREIGN KEY(applicant_id) REFERENCES users(id),
+ FOREIGN KEY(proof_attachment_id) REFERENCES attachments(id), INDEX claims_item(item_id,status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS notifications (
- id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id), message TEXT NOT NULL,
- is_read INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL
-);
+ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, message VARCHAR(2000) NOT NULL,
+ is_read INT NOT NULL DEFAULT 0, created_at VARCHAR(40) NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id), INDEX notifications_user(user_id,is_read)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 CREATE TABLE IF NOT EXISTS audit_logs (
- id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER NOT NULL REFERENCES users(id), action TEXT NOT NULL,
- target_type TEXT NOT NULL, target_id INTEGER NOT NULL, reason TEXT NOT NULL, created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS items_public ON items(status,type,deleted);
-CREATE INDEX IF NOT EXISTS claims_item ON claims(item_id,status);
-CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id,is_read);
+ id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, actor_id BIGINT NOT NULL, action VARCHAR(100) NOT NULL,
+ target_type VARCHAR(30) NOT NULL, target_id BIGINT NOT NULL, reason MEDIUMTEXT NOT NULL, created_at VARCHAR(40) NOT NULL,
+ FOREIGN KEY(actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-02T16:29:44",
+  "database": "MySQL",
+  "model": "BAAI/bge-small-zh-v1.5",
+  "cases": [
+    {
+      "query": "水瓶",
+      "target_title": "保温杯",
+      "title_character_overlap": [],
+      "lexical_hits": [],
+      "mode": "hybrid",
+      "retrieved": true,
+      "rank": 1,
+      "semantic_score": 0.510694,
+      "reasons": [
+        "语义相关"
+      ],
+      "returned_titles": [
+        "保温杯"
+      ]
+    },
+    {
+      "query": "雨遮",
+      "target_title": "折叠伞",
+      "title_character_overlap": [],
+      "lexical_hits": [],
+      "mode": "hybrid",
+      "retrieved": true,
+      "rank": 1,
+      "semantic_score": 0.527037,
+      "reasons": [
+        "语义相关"
+      ],
+      "returned_titles": [
+        "折叠伞"
+      ]
+    },
+    {
+      "query": "储蓄凭证",
+      "target_title": "银行卡",
+      "title_character_overlap": [],
+      "lexical_hits": [],
+      "mode": "hybrid",
+      "retrieved": true,
+      "rank": 1,
+      "semantic_score": 0.480585,
+      "reasons": [
+        "语义相关"
+      ],
+      "returned_titles": [
+        "银行卡"
+      ]
+    },
+    {
+      "query": "记事册",
+      "target_title": "手账簿",
+      "title_character_overlap": [],
+      "lexical_hits": [],
+      "mode": "hybrid",
+      "retrieved": true,
+      "rank": 1,
+      "semantic_score": 0.513837,
+      "reasons": [
+        "语义相关"
+      ],
+      "returned_titles": [
+        "手账簿"
+      ]
+    }
+  ],
+  "negative_query": "电饭煲",
+  "negative_total": 0,
+  "keyword_fallback": [
+    {
+      "query": "水瓶",
+      "mode": "keyword",
+      "total": 0
+    },
+    {
+      "query": "雨遮",
+      "mode": "keyword",
+      "total": 0
+    },
+    {
+      "query": "储蓄凭证",
+      "mode": "keyword",
+      "total": 0
+    },
+    {
+      "query": "记事册",
+      "mode": "keyword",
+      "total": 0
+    }
+  ],
+  "seed_repeat_preserves_records": true,
+  "seed_repeat_preserves_password_and_state": true,
+  "services_stopped": true,
+  "work": "target/semantic-mysql-20261202-162917",
+  "independent_accuracy_evaluation": false
+}

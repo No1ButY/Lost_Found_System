@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-02T17:12:35",
+  "database": "MySQL",
+  "checks": [
+    "all seven tables preserve IDs, password hashes, states, timestamps and relationships",
+    "public and private attachment hashes and administrator credential file are preserved",
+    "repeated migration rejects a populated target without overwriting records",
+    "generated unique indexes reject duplicate active applications and multiple winners",
+    "consistent MySQL backup restores every stored field into an empty database",
+    "explicit administrator reset creates a backup and revokes existing sessions in the isolated database",
+    "original development SQLite database remains byte-for-byte unchanged"
+  ],
+  "count": 7,
+  "work": "target/mysql-verification-20261202-171233",
+  "original_sqlite_unchanged": true,
+  "services_started": false
+}

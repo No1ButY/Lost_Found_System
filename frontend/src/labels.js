@@ -4,10 +4,6 @@ export const labels = {
   WITHDRAWN: '已撤回', COMPLETED: '领取完成', CANCELLED: '已取消',
   ACTIVE: '正常', BANNED: '已封禁', DELETED: '已注销',
 };
-export const symbols = {
-  '证件卡片': '▤', '数码电子': '▣', '钥匙': '⚿', '包袋': '▱',
-  '衣物配饰': '♧', '水杯餐具': '♜', '雨伞': '☂', '书籍文具': '▥', '其他': '◇',
-};
 export const dateTime = value => new Date(value).toLocaleString();
 export function localDate() {
   const date = new Date();

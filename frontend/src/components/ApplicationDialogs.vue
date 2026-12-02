@@ -1,6 +1,7 @@
 <script setup>
 import AppDialog from './AppDialog.vue';
 import ItemCard from './ItemCard.vue';
+import AppIcon from './AppIcon.vue';
 import { labels, localDate } from '../labels.js';
 const props = defineProps({ app: Object });
 const state = props.app.state;
@@ -45,7 +46,7 @@ const state = props.app.state;
       <template v-else-if="state.detail.item">
         <div><span class="badge" :class="state.detail.item.status">{{ labels[state.detail.item.status] }}</span> <span class="muted">{{ state.detail.item.type === 'LOST' ? '寻物启事' : '招领启事' }} · {{ state.detail.item.category }}</span></div>
         <h3 class="detail-title">{{ state.detail.item.title }}</h3>
-        <div class="detail-meta"><span>⌖ {{ state.detail.item.location }}</span><span>{{ state.detail.item.event_date }}</span><span>发布者：{{ state.detail.item.owner_name }}</span><span>{{ state.detail.item.claim_count }} 人次申领</span></div>
+        <div class="detail-meta"><span><AppIcon name="location" /> {{ state.detail.item.location }}</span><span>{{ state.detail.item.event_date }}</span><span>发布者：{{ state.detail.item.owner_name }}</span><span>{{ state.detail.item.claim_count }} 人次申领</span></div>
         <div class="detail-photos"><a v-for="image in state.detail.item.images" :key="image" :href="'/media/' + image" target="_blank" rel="noopener"><img :src="'/media/' + image" alt="物品公开图片"></a></div>
         <div class="detail-description">{{ state.detail.item.description }}</div>
         <div v-if="state.detail.item.contact" class="private-info">联系方式：{{ state.detail.item.contact }}</div>

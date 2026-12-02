@@ -41,6 +41,31 @@ async function credentials(wrapper) {
 }
 
 describe('Vue application workflows', () => {
+  it('keeps the small decorative mascot on the public home page only', async () => {
+    const { wrapper, app } = await environment();
+    expect(wrapper.get('.lucky-mascot img').attributes()).toMatchObject({ alt: '', width: '64', height: '73' });
+    expect(wrapper.get('[data-page=home]').attributes('aria-current')).toBe('page');
+    await app.navigate('mine');
+    expect(wrapper.find('.lucky-mascot').exists()).toBe(false);
+    expect(wrapper.find('aside').exists()).toBe(false);
+  });
+  it('opens a result using Space', async () => {
+    const { wrapper } = await environment();
+    await wrapper.get('.item-card').trigger('keydown', { key: ' ' });
+    await flushPromises();
+    expect(wrapper.get('.detail-title').text()).toBe('黑色折叠伞');
+  });
+  it('offers search recovery and a relevant claims empty state', async () => {
+    const { wrapper, app, server } = await environment({ items: [] });
+    expect(wrapper.get('.empty h3').text()).toBe('没有找到相关物品');
+    expect(wrapper.findAll('.empty button').map(button => button.text())).toEqual(['重置筛选', '发布信息']);
+    await app.navigate('claims');
+    expect(wrapper.get('.empty button').text()).toBe('去广场查找');
+    await wrapper.get('.empty button').trigger('click');
+    await flushPromises();
+    expect(app.state.page).toBe('home');
+    expect(calls(server, '/api/items?').length).toBeGreaterThan(1);
+  });
   it('renders search results and opens details with the keyboard', async () => {
     const { wrapper } = await environment();
     expect(wrapper.get('#ai-state').text()).toContain('已连接');

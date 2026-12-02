@@ -14,6 +14,6 @@
   "backend_tests": 26,
   "frontend_behavior_checks": 12,
   "browser_visual_validation": false,
-  "work": "D:\\Lost_Found_System\\target\\account-v112-http",
+  "work": "[项目根目录]/target/account-v112-http",
   "tested_at": "2026-11-20T18:34:27Z"
 }

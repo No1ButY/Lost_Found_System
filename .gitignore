@@ -3,7 +3,11 @@ node_modules/
 frontend/coverage/
 .m2/
 .venv/
-models/
+models/*
+!models/README.md
+!models/bge-small-zh-v1.5/
+models/bge-small-zh-v1.5/*
+!models/bge-small-zh-v1.5/manifest.json
 data/
 runtime/
 tools/
@@ -13,3 +17,4 @@ __pycache__/
 *.iml
 dist/
 /安装包制作/
+/闲置文件和备份/

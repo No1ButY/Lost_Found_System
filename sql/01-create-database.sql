@@ -1,0 +1,2 @@
+CREATE DATABASE IF NOT EXISTS lost_found CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+USE lost_found;

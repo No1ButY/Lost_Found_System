@@ -2,8 +2,6 @@ package cn.campus.lostfound;
 
 import java.nio.file.*;
 import javax.sql.DataSource;
-import org.sqlite.SQLiteConfig;
-import org.sqlite.SQLiteDataSource;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.context.annotation.*;
@@ -21,24 +19,24 @@ import org.springframework.web.multipart.support.StandardServletMultipartResolve
 @EnableTransactionManagement
 public class AppConfig implements WebMvcConfigurer {
     public static Path dataDir() { return Path.of(System.getProperty("app.data", "data")).toAbsolutePath(); }
-    @Bean public DataSource dataSource() throws Exception {
+    @Bean(destroyMethod="close") public com.zaxxer.hikari.HikariDataSource dataSource() throws Exception {
         Files.createDirectories(dataDir());
-        SQLiteConfig config = new SQLiteConfig(); config.enforceForeignKeys(true); config.setBusyTimeout(5000);
-        SQLiteDataSource source = new SQLiteDataSource(config);
-        source.setUrl("jdbc:sqlite:" + dataDir().resolve("lostfound.db"));
-        new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(source);
-        migrateUserSchema(source);
-        return source;
+        var source = DatabaseSettings.open();
+        try {
+            new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(source);
+            migrateUserSchema(source);
+            return source;
+        } catch (Exception exception) { source.close(); throw exception; }
     }
     static void migrateUserSchema(DataSource source) throws java.sql.SQLException {
         try (var connection = source.getConnection(); var statement = connection.createStatement()) {
             var columns = new java.util.HashSet<String>();
-            try (var result = statement.executeQuery("PRAGMA table_info(users)")) {
-                while (result.next()) columns.add(result.getString("name"));
+            try (var result = statement.executeQuery("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users'")) {
+                while (result.next()) columns.add(result.getString(1));
             }
             for (String name : java.util.List.of("phone", "default_address", "session_version")) {
                 if (!columns.contains(name)) statement.executeUpdate("ALTER TABLE users ADD COLUMN " + name +
-                    (name.equals("session_version") ? " INTEGER NOT NULL DEFAULT 0" : " TEXT NOT NULL DEFAULT ''"));
+                    (name.equals("session_version") ? " BIGINT NOT NULL DEFAULT 0" : " VARCHAR(100) NOT NULL DEFAULT ''"));
             }
         }
     }

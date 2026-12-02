@@ -1,0 +1,10 @@
+{
+  "purpose": "人工构造的语义演示，不作为独立检索准确率结论；查询词和目标物品名称没有相同汉字。",
+  "cases": [
+    {"key": "drink", "query": "水瓶", "target_title": "保温杯", "category": "水杯餐具", "description": "蓝色运动款，长圆筒形，瓶身有刻度，旋盖密封，装饮用水。"},
+    {"key": "rain", "query": "雨遮", "target_title": "折叠伞", "category": "雨伞", "description": "黑色三折款，弯柄带挂绳，撑开后能挡住头顶的降水。"},
+    {"key": "bank", "query": "储蓄凭证", "target_title": "银行卡", "category": "证件卡片", "description": "蓝色塑料长方片，带金融机构标志与芯片，个人信息未公开。"},
+    {"key": "notes", "query": "记事册", "target_title": "手账簿", "category": "书籍文具", "description": "用来记录日常琐事、工作安排和课堂笔记的纸本，棕色封皮。"}
+  ],
+  "negative_query": "电饭煲"
+}

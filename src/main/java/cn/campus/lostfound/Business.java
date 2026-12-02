@@ -117,26 +117,26 @@ public class Business {
         db.insertItem(item); images(input,id(item,"id"),user); audit(user,"发布","item",id(item,"id"),""); return detail(id(item,"id"),user);
     }
     @Transactional public Map<String,Object> editItem(Map<String,Object> user,long itemId,Map<String,Object> input) {
-        Map<String,Object> previous = requireItem(itemId); requireOwner(user,previous);
+        Map<String,Object> previous = lockItem(itemId); requireOwner(user,previous);
         Map<String,Object> item = itemInput(input); item.put("id",itemId);
         if (db.editItem(item)!=1) throw fail(409,"已有申领历史或信息已结束，不能直接修改；请先处理相关流程");
         if (!admin(user) || id(user,"id")==id(previous,"owner_id")) images(input,itemId,user);
         notify(id(previous,"owner_id"),"信息《"+str(item,"title")+"》已修改，等待重新审核"); audit(user,"修改","item",itemId,""); return detail(itemId,user);
     }
     @Transactional public void deleteItem(Map<String,Object> user,long itemId) {
-        Map<String,Object> item = requireItem(itemId); requireOwner(user,item);
+        Map<String,Object> item = lockItem(itemId); requireOwner(user,item);
         if (db.pendingCount(itemId)>0 || "HANDOVER".equals(item.get("status"))) throw fail(409,"请先结束申领或关闭信息");
         if (!admin(user) && db.claimCount(itemId)>0) throw fail(409,"存在申领历史，请使用关闭功能保留记录");
         db.deleteItem(itemId,now()); audit(user,"删除","item",itemId,"");
     }
     @Transactional public void review(Map<String,Object> user,long itemId,boolean approve,String reason) {
-        requireAdmin(user); Map<String,Object> item = requireItem(itemId);
+        requireAdmin(user); Map<String,Object> item = lockItem(itemId);
         if (!approve && reason.isBlank()) throw fail(400,"驳回时请填写原因");
         if (db.itemState(itemId,"PENDING",approve?"OPEN":"REJECTED",reason,now())!=1) throw fail(409,"仅可审核待审核信息");
         notify(id(item,"owner_id"),"《"+str(item,"title")+"》"+(approve?"审核通过":"被驳回："+reason)); audit(user,approve?"发布审核通过":"发布驳回","item",itemId,reason);
     }
     @Transactional public void close(Map<String,Object> user,long itemId,boolean resolved) {
-        Map<String,Object> item = requireItem(itemId); requireOwner(user,item);
+        Map<String,Object> item = lockItem(itemId); requireOwner(user,item);
         if (resolved && (!"LOST".equals(item.get("type")) || !"OPEN".equals(item.get("status")))) throw fail(409,"仅寻找中的寻物启事可以标记已找回");
         if (Set.of("CLAIMED","RESOLVED","CLOSED").contains(str(item,"status"))) throw fail(409,"该信息已结束");
         if (!admin(user) && db.pendingCount(itemId)>0) throw fail(409,"存在进行中申领，请联系管理员处理");
@@ -147,7 +147,7 @@ public class Business {
         notify(id(item,"owner_id"),"《"+str(item,"title")+"》已"+(resolved?"找回":"关闭")); audit(user,resolved?"已找回":"关闭","item",itemId,"");
     }
     @Transactional public Map<String,Object> apply(Map<String,Object> user,long itemId,Map<String,Object> input) {
-        Map<String,Object> item = requireItem(itemId);
+        Map<String,Object> item = lockItem(itemId);
         if (!visible(item,user) || !"FOUND".equals(item.get("type")) || !"OPEN".equals(item.get("status"))) throw fail(409,"该物品当前不接受申领");
         if (id(item,"owner_id")==id(user,"id")) throw fail(400,"不能申领自己发布的物品");
         long proofId = id(input,"proof_attachment_id");
@@ -167,6 +167,8 @@ public class Business {
     private Map<String,Object> requireClaim(long claimId) { Map<String,Object> claim = db.claim(claimId); if (claim==null) throw fail(404,"申领记录不存在"); return claim; }
     @Transactional public void claimAction(Map<String,Object> user,long claimId,String action,String reason) {
         requireAdmin(user); Map<String,Object> claim = requireClaim(claimId); long itemId = id(claim,"item_id");
+        lockItem(itemId);
+        claim = requireClaim(claimId);
         if (id(claim,"applicant_id")==id(user,"id")) throw fail(403,"不能审核或确认自己的申领");
         String previous; String next; String message;
         switch(action) {
@@ -191,6 +193,7 @@ public class Business {
         }
         notify(id(claim,"applicant_id"),"《"+str(claim,"title")+"》："+message); notify(id(claim,"owner_id"),"《"+str(claim,"title")+"》申领进度："+message); audit(user,action,"claim",claimId,reason);
     }
+    private Map<String,Object> lockItem(long itemId) { Map<String,Object> item=db.lockItem(itemId); if(item==null) throw fail(404,"信息不存在"); return item; }
     private void noOpenBusiness(long userId) { if(db.activeItems(userId)>0 || db.activeClaims(userId)>0) throw fail(409,"请先关闭未结束的发布、撤回申请或由管理员结束交接，再注销账号"); }
     @Transactional public void deleteAccount(Map<String,Object> user,String password) {
         if(admin(user)) throw fail(403,"管理员账号不能通过个人入口注销");

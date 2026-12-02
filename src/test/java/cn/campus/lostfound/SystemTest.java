@@ -23,6 +23,13 @@ public class SystemTest {
     static Map<String,Object> administrator;
     static final ObjectMapper JSON=new ObjectMapper();
     @BeforeAll static void setup() throws Exception {
+        String configured=System.getProperty("app.test.db.config",System.getenv("LOSTFOUND_TEST_DB_CONFIG"));
+        Path testConfig=configured==null?Path.of("data/database-test.json"):Path.of(configured);
+        if(!Files.isRegularFile(testConfig)) throw new IllegalStateException("MySQL 测试配置缺失，请准备 data/database-test.json 或 LOSTFOUND_TEST_DB_CONFIG；禁止在业务库运行测试。");
+        var settings=JSON.readTree(Files.readString(testConfig));
+        if(!settings.path("database").asText().startsWith("lostfound_test_")) throw new IllegalStateException("测试库名必须以 lostfound_test_ 开头。");
+        System.setProperty("app.db.config",testConfig.toAbsolutePath().toString());
+        System.setProperty("app.db.test","true");
         System.setProperty("app.data",Files.createTempDirectory(Path.of("target"),"test-data-").toString());
         System.setProperty("app.ai","http://127.0.0.1:1");
         context=new AnnotationConfigWebApplicationContext();context.setServletContext(new MockServletContext());context.register(AppConfig.class);context.refresh();
@@ -40,15 +47,13 @@ public class SystemTest {
         MockHttpSession current=new MockHttpSession();current.setAttribute("csrf","test-token");
         mvc.perform(post("/api/login").session(current).header("X-CSRF-Token","test-token").contentType("application/json").content(JSON.writeValueAsString(data("username","admin","password","123456")))).andExpect(status().isOk());
     }
-    @Test void oldDatabaseMigrationPreservesRecordsAndIsRepeatable() throws Exception {
-        var source=new org.sqlite.SQLiteDataSource();source.setUrl("jdbc:sqlite:"+Files.createTempFile(Path.of("target"),"old-schema-",".db"));
-        try(var connection=source.getConnection();var statement=connection.createStatement()){
-            statement.executeUpdate("CREATE TABLE users(id INTEGER PRIMARY KEY,username TEXT,password_hash TEXT)");
-            statement.executeUpdate("INSERT INTO users VALUES(7,'existing_user','existing_hash')");
-        }
+    @Test void mysqlSchemaMigrationPreservesRecordsAndIsRepeatable() throws Exception {
+        var source=context.getBean(javax.sql.DataSource.class);
+        var existing=newUser();String before=str(existing,"password_hash");
         AppConfig.migrateUserSchema(source);AppConfig.migrateUserSchema(source);
-        try(var connection=source.getConnection();var statement=connection.createStatement();var row=statement.executeQuery("SELECT * FROM users WHERE id=7")){
-            assertTrue(row.next());assertEquals("existing_user",row.getString("username"));assertEquals("existing_hash",row.getString("password_hash"));assertEquals("",row.getString("phone"));assertEquals("",row.getString("default_address"));assertEquals(0,row.getInt("session_version"));
+        try(var connection=source.getConnection();var statement=connection.createStatement();var row=statement.executeQuery("SELECT * FROM users WHERE id="+id(existing,"id"))){
+            assertEquals("MySQL",connection.getMetaData().getDatabaseProductName());
+            assertTrue(row.next());assertEquals(existing.get("username"),row.getString("username"));assertEquals(before,row.getString("password_hash"));assertEquals("",row.getString("phone"));assertEquals("",row.getString("default_address"));assertEquals(0,row.getInt("session_version"));
         }
     }
     @Test void profileUpdatesKeepOwnershipAndDoNotExposePrivateDetails() throws Exception {

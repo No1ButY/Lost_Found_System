@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import argparse
 import json
 import os
 from pathlib import Path
@@ -11,18 +12,23 @@ import subprocess
 import tempfile
 import time
 import urllib.request
+from mysql_database import reset_test_database
 
 ROOT = Path(__file__).resolve().parents[1]
 PS = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--db-config', type=Path, default=ROOT / 'data/database-test.json')
+    args = parser.parse_args()
+    reset_test_database(args.db_config)
     work = ROOT / 'target' / ('startup-v120-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
     app = work / '中文 项目'
     home = work / '测试 数据'
     for folder in ['scripts', 'ai', '.venv/Scripts', 'target']:
         (app / folder).mkdir(parents=True, exist_ok=True)
-    for name in ['start.ps1', 'stop.ps1', 'service_runtime.ps1', 'seed_demo.py']:
+    for name in ['start.ps1', 'stop.ps1', 'service_runtime.ps1', 'seed_demo.py', 'mysql_database.py']:
         shutil.copy2(ROOT / 'scripts' / name, app / 'scripts' / name)
     for name in ['启动系统.cmd', '停止系统.cmd', '初始化测试数据.cmd']:
         shutil.copy2(ROOT / name, app / name)
@@ -39,6 +45,10 @@ def main():
     )
     (app / 'ai/service.py').write_text(fixture, encoding='utf-8')
     environment = os.environ.copy()
+    for key in list(environment):
+        if key.startswith('LOSTFOUND_DB_'):
+            environment.pop(key)
+    environment['LOSTFOUND_DB_CONFIG'] = str(args.db_config.resolve())
     environment['SHIGUANG_NO_PAUSE'] = '1'
     environment.pop('LOSTFOUND_ADMIN_PASSWORD', None)
     environment['PYTHONDONTWRITEBYTECODE'] = '1'
@@ -91,6 +101,12 @@ def main():
         initial = records()
         assert len(initial) == 2 and all('pid' in entry for entry in initial)
         passed('source CMD starts the Vue JAR and real BGE in Chinese and space paths')
+        default_stop = [os.environ['COMSPEC'], '/d', '/c', 'call', str(app / '停止系统.cmd')]
+        output = run(default_stop)
+        assert '当前数据目录没有正在运行的拾光服务' in output and str(app) in output
+        assert '已停止' not in output and '-DataHome' in output
+        assert records() == initial and health()['ai']
+        passed('stopping a different data directory reports no managed service and preserves the running instance')
         run([os.environ['COMSPEC'], '/d', '/c', 'call', str(app / '初始化测试数据.cmd'), '--data-dir', str(home / 'data')])
         inventory = json.loads((home / 'data/demo-fixtures.json').read_text(encoding='utf-8'))
         assert [len(inventory[key]) for key in ['accounts', 'items', 'claims']] == [5, 16, 7]
@@ -119,6 +135,11 @@ def main():
         ports_free()
         assert not record_file.exists()
         passed('stop CMD releases both ports and clears process records')
+        output = run(stop)
+        assert '当前数据目录没有正在运行的拾光服务' in output and str(home) in output
+        assert '已停止' not in output
+        ports_free()
+        passed('repeated stop reports the empty data directory without claiming to stop a service')
         run(start + ['-WithoutAI'])
         assert health() == {'ok': True, 'ai': False}
         web = records()[0]
@@ -151,7 +172,7 @@ def main():
         run(stop)
         ports_free()
         passed('a controlled 55-second AI delay still reaches full readiness and stops cleanly')
-        result = {'version': '1.2.0', 'work': str(work), 'count': len(checks), 'checks': checks,
+        result = {'version': '1.2.0', 'database': 'MySQL', 'work': work.relative_to(ROOT).as_posix(), 'count': len(checks), 'checks': checks,
                   'timings': timings, 'services_stopped': True,
                   'original_timeout_reproduced': False, 'date': datetime.now().astimezone().isoformat()}
         (ROOT / 'docs/启动稳定性验收.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')

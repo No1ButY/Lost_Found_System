@@ -1,14 +1,15 @@
 <script setup>
 import { computed } from 'vue';
+import AppIcon from './AppIcon.vue';
 const props = defineProps({ filters: Object, categories: Array, hints: Object, busy: Boolean });
 const emit = defineEmits(['search', 'reset', 'apply']);
 const hintText = computed(() => [props.hints?.category, props.hints?.location, props.hints?.date].filter(Boolean).join(' · '));
 </script>
 
 <template>
-  <section id="search-panel" class="panel search-panel">
+  <section id="search-panel" class="panel search-panel" aria-label="查找物品">
     <form id="search-form" @submit.prevent="emit('search')">
-      <div class="search-row"><span class="search-icon">⌕</span><input id="query" v-model="filters.q" name="q" maxlength="200" placeholder="试试“昨天在图书馆丢的黑色雨伞”" aria-label="查询物品"><button class="button primary" type="submit" :disabled="busy">寻找线索 →</button></div>
+      <div class="search-row"><AppIcon name="search" /><input id="query" v-model="filters.q" name="q" maxlength="200" placeholder="物品名称或特征，如：图书馆的黑色雨伞" aria-label="查询物品"><button class="button primary" type="submit" :disabled="busy">{{ busy ? '查询中…' : '查找物品' }}</button></div>
       <div class="filter-row">
         <label>信息类型<select v-model="filters.type" name="type"><option value="">全部类型</option><option value="LOST">寻物启事</option><option value="FOUND">招领启事</option></select></label>
         <label>物品分类<select id="category-filter" v-model="filters.category" name="category"><option value="">全部分类</option><option v-for="category in categories" :key="category">{{ category }}</option></select></label>

@@ -1,15 +1,18 @@
 {
   "version": "1.2.0",
-  "work": "D:\\Lost_Found_System\\target\\startup-v120-20261127-191223",
-  "count": 12,
+  "database": "MySQL",
+  "work": "target/startup-v120-20261202-161035",
+  "count": 14,
   "checks": [
     "source CMD starts the Vue JAR and real BGE in Chinese and space paths",
+    "stopping a different data directory reports no managed service and preserves the running instance",
     "demo CMD initializes only the explicitly selected isolated database",
     "simultaneous repeated starts reuse the same two processes",
     "legacy wrapped process records normalize without duplicating services",
     "an interrupted AI service recovers without restarting the website",
     "an interrupted website recovers while preserving the model process",
     "stop CMD releases both ports and clears process records",
+    "repeated stop reports the empty data directory without claiming to stop a service",
     "keyword-only startup upgrades to full AI without replacing the website",
     "AI port conflicts fail before any new website is started",
     "AI import failure is reported promptly and rolls back newly started services",
@@ -17,10 +20,10 @@
     "a controlled 55-second AI delay still reaches full readiness and stops cleanly"
   ],
   "timings": {
-    "cold_seconds": 18.15,
-    "delayed_start_seconds": 72.8
+    "cold_seconds": 52.64,
+    "delayed_start_seconds": 71.62
   },
   "services_stopped": true,
   "original_timeout_reproduced": false,
-  "date": "2026-11-27T19:15:43.451499+08:00"
+  "date": "2026-12-02T16:14:17.185935+08:00"
 }

@@ -3,6 +3,7 @@
     [ValidateSet('Source','Bundled')][string]$Layout = 'Source',
     [Parameter(Mandatory=$true)][string]$AppDirectory,
     [Parameter(Mandatory=$true)][string]$DataHome,
+    [string]$DatabaseConfig = '',
     [string]$ErrorFile = '',
     [ValidateRange(1,65535)][int]$Port = 8080,
     [ValidateRange(1,65535)][int]$AiPort = 8765,
@@ -99,10 +100,19 @@ try {
     if ($Action -eq 'Stop') {
         foreach ($entry in $running) { Stop-Service $entry }
         Save-Records @()
-        Write-Output '拾光系统已停止。'
+        if ($running.Count -eq 0) {
+            Write-Output "当前数据目录没有正在运行的拾光服务：$DataHome"
+            Write-Output '如端口仍被占用，请确认启动与停止使用相同的数据目录（-DataHome），或检查其他实例。'
+        } else {
+            Write-Output "拾光系统已停止。数据目录：$DataHome"
+        }
         exit 0
     }
     if (-not $WithoutAI -and $Port -eq $AiPort) { throw '网站和 AI 服务必须使用不同端口。' }
+    if (-not $DatabaseConfig) { $DatabaseConfig = $env:LOSTFOUND_DB_CONFIG }
+    if (-not $DatabaseConfig) { $DatabaseConfig = Join-Path $dataDirectory 'database.json' }
+    $DatabaseConfig = [IO.Path]::GetFullPath($DatabaseConfig)
+    if (-not (Test-Path -LiteralPath $DatabaseConfig) -and -not $env:LOSTFOUND_DB_USERNAME) { throw "MySQL 配置缺失：$DatabaseConfig。请按 docs/MySQL部署与迁移.md 配置数据库；不会回退到 SQLite。" }
     foreach ($entry in $running) {
         $expectedPort = if ($entry.kind -eq 'web') { $Port } else { $AiPort }
         if ($entry.port -and $entry.port -ne $expectedPort) { throw '该数据目录已有其他端口的服务，请先停止再切换端口。' }
@@ -126,7 +136,17 @@ try {
         $libraryPath = Join-Path $AppDirectory 'target\dependency'
     }
     if ($needsWeb -and (-not (Test-Path -LiteralPath $javaPath) -or -not (Test-Path -LiteralPath $jarPath) -or -not (Test-Path -LiteralPath $libraryPath))) { throw '网站运行文件缺失。源码版请先运行 scripts/build.ps1；安装版请重新安装。' }
-    if ($needsAI -and -not (Test-Path -LiteralPath $pythonPath)) { throw 'AI 运行环境缺失。源码版请按 README 准备 .venv；安装版请重新安装。' }
+    if ($needsAI -and -not (Test-Path -LiteralPath $pythonPath)) { throw "AI 运行环境缺失：$pythonPath。源码版请按 README 准备 .venv；安装版请重新安装。" }
+    if ($needsAI -and $Layout -eq 'Bundled') {
+        $runtimeCheck = Join-Path $AppDirectory 'ai\runtime_check.py'
+        if (-not (Test-Path -LiteralPath $runtimeCheck)) { throw "内置 Python 自检程序缺失，请重新安装。解释器：$pythonPath" }
+        $diagnosticOutput = & $pythonPath -I -B $runtimeCheck --app-root $AppDirectory
+        $diagnosticExitCode = $LASTEXITCODE
+        if (-not $diagnosticOutput) { throw "内置 Python 无法启动，请重新安装。解释器：$pythonPath" }
+        $diagnostic = $diagnosticOutput | ConvertFrom-Json
+        $diagnostic | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $runDirectory 'python-runtime.json') -Encoding UTF8
+        if ($diagnosticExitCode -ne 0 -or -not $diagnostic.ok) { throw "内置 Python 自检失败：$($diagnostic.errors -join '；')。解释器：$($diagnostic.executable)，版本：$($diagnostic.version)" }
+    }
     $newRecords = @()
     $timer = [Diagnostics.Stopwatch]::StartNew()
     try {
@@ -139,7 +159,7 @@ try {
         }
         if ($needsWeb) {
             $classPath = $jarPath + ';' + (Join-Path $libraryPath '*')
-            $javaArguments = @('-Dfile.encoding=UTF-8',('"-Dapp.data=' + $dataDirectory + '"'),"-Dapp.port=$Port","-Dapp.ai=http://127.0.0.1:$AiPort",'-cp',('"' + $classPath + '"'),'cn.campus.lostfound.Server')
+            $javaArguments = @('-Dfile.encoding=UTF-8',('"-Dapp.data=' + $dataDirectory + '"'),('"-Dapp.db.config=' + $DatabaseConfig + '"'),"-Dapp.port=$Port","-Dapp.ai=http://127.0.0.1:$AiPort",'-cp',('"' + $classPath + '"'),'cn.campus.lostfound.Server')
             $webProcess = Start-Process -FilePath $javaPath -ArgumentList $javaArguments -WorkingDirectory $DataHome -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDirectory 'web.out.log') -RedirectStandardError (Join-Path $runDirectory 'web.err.log')
             $newRecords += @{pid=$webProcess.Id;kind='web';started=$webProcess.StartTime.ToUniversalTime().ToString('o');port=$Port}
             Save-Records @($running + $newRecords)

@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-01",
+  "scope": "Maven Wrapper、公开文档整理及内置 Python 自检",
+  "maven_wrapper": {
+    "version": "3.9.11",
+    "entry": "scripts/build.ps1",
+    "build": "passed",
+    "vue_tests": 35,
+    "java_tests": 26,
+    "frontend_production_build": "passed"
+  },
+  "keyword_http": {
+    "count": 8,
+    "status": "passed",
+    "report": "docs/Vue迁移HTTP验收.json",
+    "isolated_service_stopped": true
+  },
+  "bundled_runtime": {
+    "count": 9,
+    "status": "passed",
+    "python": "3.13.3",
+    "python_environment_poisoning": "passed",
+    "real_bge_ranking": "passed",
+    "development_data_unchanged": true,
+    "isolated_services_stopped": true,
+    "report": "target/python-runtime-review-20261201-224711/windows-package-verification.json"
+  },
+  "failure_diagnostics": {
+    "count": 2,
+    "status": "passed",
+    "cases": ["缺失 AI 依赖", "缺失模型及错误应用根目录"],
+    "report": "target/python-runtime-review-20261201-224711/negative-runtime-checks.json"
+  },
+  "static_checks": {
+    "python_files_parsed": 19,
+    "powershell_files_parsed": 3,
+    "public_documents_without_absolute_machine_paths": 15
+  },
+  "existing_installer": {
+    "rebuilt": false,
+    "installed": false,
+    "sha256": "41d9733a81d35273d4bc3d9df823def135ad9de0977113a1af96d14aeb53d27d",
+    "contains_later_source_changes": false
+  },
+  "browser_visual_acceptance": {
+    "completed": false,
+    "reason": "Local browser access is unavailable for this chat"
+  },
+  "python_314_native_dependencies_tested": false,
+  "temporary_user_installation_modified": false,
+  "github_uploaded": false,
+  "source_preview": {
+    "running": true,
+    "data_home": "target/review-preview-20261201",
+    "port": 8080,
+    "ai_port": 8765,
+    "uses_separate_empty_database": true
+  }
+}

@@ -1,14 +1,14 @@
 import argparse
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import hashlib
 import base64
 import json
 from pathlib import Path
 import secrets
-import sqlite3
 import struct
 import zlib
+import pymysql
+from mysql_database import backup, connect, maintenance
 
 ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = "Demo123456!"
@@ -58,12 +58,15 @@ def write_inventory(directory, manifest):
 
 def seed(directory):
     directory = Path(directory).resolve()
-    database = directory / "lostfound.db"
-    if not database.is_file():
-        raise RuntimeError("数据库不存在，请先启动一次系统，再运行测试数据初始化。")
-    connection = sqlite3.connect(database, timeout=10)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys=ON")
+    connection = connect(directory)
+    try:
+        with maintenance(connection):
+            return seed_connected(directory, connection)
+    finally:
+        connection.close()
+
+
+def seed_connected(directory, connection):
     try:
         existing = connection.execute("SELECT reason FROM audit_logs WHERE action=? ORDER BY id LIMIT 1", (SEED_ACTION,)).fetchone()
         if existing:
@@ -73,11 +76,9 @@ def seed(directory):
         administrator = connection.execute("SELECT id FROM users WHERE username='admin' AND role='ADMIN'").fetchone()
         if not administrator:
             raise RuntimeError("找不到管理员账号，请先完成系统初始化。")
-        backup_path = directory / "backups" / ("before-demo-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".db")
-        backup_path.parent.mkdir(exist_ok=True)
-        with closing(sqlite3.connect(backup_path)) as backup:
-            connection.backup(backup)
-        connection.execute("BEGIN IMMEDIATE")
+        backup_path = directory / "backups" / ("before-demo-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f") + ".json")
+        backup(connection, backup_path)
+        connection.execute("START TRANSACTION")
         existing = connection.execute("SELECT reason FROM audit_logs WHERE action=? ORDER BY id LIMIT 1", (SEED_ACTION,)).fetchone()
         if existing:
             connection.rollback()
@@ -141,8 +142,6 @@ def seed(directory):
     except Exception:
         connection.rollback()
         raise
-    finally:
-        connection.close()
 
 
 if __name__ == "__main__":
@@ -154,5 +153,5 @@ if __name__ == "__main__":
         print("Created demo data." if created else "Demo data already exists; business states were preserved.")
         print(f"Accounts: {len(result['accounts'])}; items: {len(result['items'])}; claims: {len(result['claims'])}")
         print(f"Account inventory: {arguments.data_dir.resolve() / '测试账号与数据.md'}")
-    except (RuntimeError, sqlite3.Error) as error:
+    except (RuntimeError, pymysql.Error) as error:
         raise SystemExit(str(error)) from error

@@ -1,17 +1,19 @@
 {
   "version": "1.2.0",
-  "date": "2026-11-27T18:38:55",
-  "work": "D:\\Lost_Found_System\\target\\vue-verification-20261127-183848",
-  "count": 7,
+  "database": "MySQL",
+  "date": "2026-12-02T16:04:37",
+  "work": "target/vue-verification-20261202-160430",
+  "count": 8,
   "checks": [
-    "JAR contains the Vue index and hashed JavaScript/CSS only",
+    "JAR contains the Vue index, hashed JavaScript/CSS and small mascot image",
     "Real HTTP serves the Vue entry and both assets with correct MIME and strict CSP",
+    "Mascot JPEG is served from the same origin without relaxing CSP",
     "Default administrator and three registered accounts log in with real sessions/CSRF",
     "Publication review and ownership/admin/privacy rules remain enforced",
-    "Search returns the verified item in hybrid mode",
+    "Search returns the verified item in keyword mode",
     "Multiple applicants, single handover, protected contact and final statuses work over HTTP",
     "Profile persistence, password update, revoked session and new-password login work over HTTP"
   ],
   "service_stopped": true,
-  "search_mode": "hybrid"
+  "search_mode": "keyword"
 }

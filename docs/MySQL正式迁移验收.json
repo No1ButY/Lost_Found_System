@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-02T16:35:55",
+  "database": "MySQL",
+  "database_name": "lost_found",
+  "original_counts": {
+    "users": 12,
+    "items": 19,
+    "attachments": 0,
+    "item_images": 0,
+    "claims": 11,
+    "notifications": 29,
+    "audit_logs": 28
+  },
+  "final_counts": {
+    "users": 14,
+    "items": 27,
+    "attachments": 0,
+    "item_images": 0,
+    "claims": 11,
+    "notifications": 29,
+    "audit_logs": 28
+  },
+  "all_original_fields_preserved": true,
+  "all_original_password_hashes_preserved": true,
+  "sqlite_byte_unchanged": true,
+  "semantic_accounts_password_verified": true,
+  "semantic_items_added": 8,
+  "dedicated_account_has_no_business_drop_privilege": true,
+  "sqlite_backup": "data/backups/before-mysql-migration-20261202-163554-648886/lostfound.db",
+  "original_sqlite_retained": true,
+  "services_started": false
+}

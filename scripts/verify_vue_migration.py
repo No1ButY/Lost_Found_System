@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 import zipfile
 
 from verify_account_upgrade import Client
+from mysql_database import reset_test_database
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +25,9 @@ def main():
     parser.add_argument('--port', type=int, default=18080)
     parser.add_argument('--ai', default='http://127.0.0.1:1')
     parser.add_argument('--java', default='java.exe')
+    parser.add_argument('--db-config', type=Path, default=ROOT / 'data/database-test.json')
     args = parser.parse_args()
+    reset_test_database(args.db_config)
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', args.port))
     work = ROOT / 'target' / ('vue-verification-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
@@ -41,9 +44,15 @@ def main():
         static = [name for name in archive.namelist() if name.startswith('static/') and not name.endswith('/')]
         assert 'static/index.html' in static
         assert 'static/app.js' not in static and 'static/style.css' not in static
-        assert len(static) == 3, static
-    passed('JAR contains the Vue index and hashed JavaScript/CSS only')
+        assert len(static) == 4, static
+        mascot = [name for name in static if re.fullmatch(r'static/lucky-mascot-[\w-]+\.jpg', name)]
+        assert len(mascot) == 1, static
+    passed('JAR contains the Vue index, hashed JavaScript/CSS and small mascot image')
     env = os.environ.copy()
+    for key in list(env):
+        if key.startswith('LOSTFOUND_DB_'):
+            env.pop(key)
+    env['LOSTFOUND_DB_CONFIG'] = str(args.db_config.resolve())
     env.pop('LOSTFOUND_ADMIN_PASSWORD', None)
     with (work / 'server.log').open('wb') as log:
         process = subprocess.Popen([args.java, '-Dfile.encoding=UTF-8', f'-Dapp.data={work / "data"}',
@@ -77,6 +86,10 @@ def main():
                 expected = 'javascript' if asset.endswith('.js') else 'text/css'
                 assert expected in response.headers['Content-Type'], response.headers
         passed('Real HTTP serves the Vue entry and both assets with correct MIME and strict CSP')
+        with opener.open(base + '/assets/' + mascot[0].removeprefix('static/')) as response:
+            assert response.status == 200 and response.headers['Content-Type'].startswith('image/jpeg')
+            assert response.read().startswith(b'\xff\xd8')
+        passed('Mascot JPEG is served from the same origin without relaxing CSP')
         admin = Client(base)
         assert admin.login('admin', '123456')['user']['role'] == 'ADMIN'
         accounts = []
@@ -128,7 +141,7 @@ def main():
     finally:
         process.terminate()
         process.wait(timeout=30)
-    report = {'version': '1.2.0', 'date': datetime.now().isoformat(timespec='seconds'), 'work': str(work),
+    report = {'version': '1.2.0', 'database': 'MySQL', 'date': datetime.now().isoformat(timespec='seconds'), 'work': work.relative_to(ROOT).as_posix(),
               'count': len(checks), 'checks': checks, 'service_stopped': True, 'search_mode': search['mode']}
     output = ROOT / 'docs/Vue迁移HTTP验收.json'
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')

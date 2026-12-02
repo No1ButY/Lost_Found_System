@@ -1,7 +1,7 @@
 {
   "version": "1.2.0",
   "date": "2026-11-27T17:49:23",
-  "work": "D:\\Lost_Found_System\\target\\vue-verification-20261127-174916",
+  "work": "[项目根目录]/target/vue-verification-20261127-174916",
   "count": 7,
   "checks": [
     "JAR contains the Vue index and hashed JavaScript/CSS only",
