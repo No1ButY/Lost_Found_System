@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-02",
+  "entry": "部署环境.cmd",
+  "automated_tests": {
+    "command": ".venv/Scripts/python.exe -B scripts/test_deploy.py -v",
+    "passed": 22,
+    "scope": [
+      "existing application and test configurations are preserved without an administrator prompt",
+      "missing test configuration only provisions test resources",
+      "partial configuration, environment overrides and identical database names are rejected",
+      "invalid test prefix and unsupported MySQL versions are rejected",
+      "redirected input cannot fall back to visible password entry",
+      "connection failures do not print credential details",
+      "nonempty business databases are preserved and failed provisioning only cleans newly generated test resources",
+      "check-only performs no deployment writes",
+      "database and model failures stop later build and startup stages",
+      "start and skip-tests options are forwarded explicitly",
+      "invalid JAVA_HOME fails without creating runtime, data or virtual environment directories"
+    ],
+    "isolation": "temporary directories under target; orchestration and provisioning writes use mocks; no business data modified"
+  },
+  "actual_checks": {
+    "windows_entry_check_only": "passed",
+    "powershell_syntax": "passed",
+    "jdk": "21",
+    "node": "24.13.0",
+    "python": "3.13.3 x64",
+    "existing_mysql_application_and_test_connections": "passed; read-only checks, no table initialization or reset",
+    "ai_dependency_imports": "passed",
+    "local_model_tokenizer_and_weights_load": "passed with local_files_only=True and trust_remote_code=False"
+  },
+  "limits": [
+    "No complete fresh installation on another Windows computer was performed.",
+    "New administrator provisioning, dependency download failures and orchestration branches were validated with mocks; no live administrator password was requested in this run.",
+    "The new entry requires preinstalled JDK, Python, Node.js and a running MySQL service.",
+    "The complete production deployment entry was not run against the existing business database; existing application services were not started or stopped.",
+    "No new Vue or Java business regression, manual visual acceptance, installer build or installer update was performed."
+  ]
+}
