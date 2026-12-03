@@ -20,16 +20,19 @@ public class Search {
     private final String endpoint = System.getProperty("app.ai","http://127.0.0.1:8765");
     // These are retrieval cutoffs, not probabilities of ownership.
     public static final double MIN_SCORE = 30.0;
-    private static final double SEMANTIC_RECALL = .45;
+    private static final double SEMANTIC_RECALL = .50;
     private static final List<List<String>> BRANDS = List.of(
         List.of("苹果","apple","iphone","ipad","macbook","airpods"),List.of("华为","huawei","mate","pura"),
         List.of("小米","xiaomi","redmi"),List.of("三星","samsung"),List.of("荣耀","honor"),List.of("oppo"),List.of("vivo"));
     private static final List<List<String>> OBJECTS = List.of(
-        List.of("校园卡","学生卡","饭卡","餐卡"),List.of("身份证"),List.of("银行卡"),
+        List.of("校园卡","餐卡"),List.of("身份证"),List.of("银行卡"),
         List.of("手机","iphone"),List.of("耳机","耳塞","airpods"),List.of("平板","ipad"),
         List.of("电脑","笔记本电脑","macbook"),List.of("包","背包","书包"),List.of("钥匙"),
         List.of("水杯","杯子","保温杯","水壶"),List.of("伞"),List.of("课本","教材","书籍"),
-        List.of("眼镜","近视镜"),List.of("围巾"),List.of("外套","衣服"),List.of("u盘","优盘"));
+        List.of("眼镜","近视镜"),List.of("围巾"),List.of("外套","衣服"),List.of("u盘"),
+        List.of("充电宝"),List.of("键盘"),List.of("鼠标"));
+    private static final Pattern OBJECT_CONTEXT = Pattern.compile("给|用于|用来|控制|连接|插|适配|没电|充电(?!宝|器|仓|线)");
+    private static final Pattern GENERIC_OBJECT = Pattern.compile("(?:设备|配件|器材|物品|东西)$");
     private static final Map<String,List<String>> TERMS = Map.of(
         "证件卡片",List.of("校园卡","学生卡","饭卡","身份证","银行卡"),"数码电子",List.of("手机","耳机","电脑","平板","充电器"),
         "钥匙",List.of("钥匙","门禁"),"包袋",List.of("书包","背包","电脑包","钱包"),"衣物配饰",List.of("外套","衣服","手表","围巾","帽子"),
@@ -37,7 +40,11 @@ public class Search {
     private static final List<List<String>> CONFLICTS = List.of(List.of("黑色","白色","蓝色","红色","绿色","黄色","粉色","灰色","银色"));
     public Search(Db db) { this.db=db; }
     public static String normalize(String text) {
-        return Normalizer.normalize(text,Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replace("学生卡","校园卡").replace("饭卡","校园卡").replace("校图书馆","图书馆").replace("图书馆大楼","图书馆").replaceAll("\\s+","");
+        return Normalizer.normalize(text,Normalizer.Form.NFKC).toLowerCase(Locale.ROOT)
+                .replace("学生卡","校园卡").replace("饭卡","校园卡")
+                .replace("校图书馆","图书馆").replace("图书馆大楼","图书馆")
+                .replace("移动电源","充电宝").replace("随身碟","u盘").replace("优盘","u盘").replace("滑鼠","鼠标")
+                .replaceAll("\\s+","");
     }
     private static Set<String> grams(String text) {
         Set<String> result = new LinkedHashSet<>(); Matcher matcher = Pattern.compile("[a-z0-9]+|[\\p{IsHan}]+").matcher(normalize(text));
@@ -63,12 +70,44 @@ public class Search {
         String first=normalize(query),second=normalize(document);
         return BRANDS.stream().anyMatch(group->group.stream().map(Search::normalize).anyMatch(first::equals)&&containsAny(second,group));
     }
+    private static boolean containsObjectType(String normalized,List<String> group) {
+        for(String term:group)if(normalized.contains(term))return true;
+        return false;
+    }
+    private static boolean hasObjectType(String normalized) {
+        for(List<String> group:OBJECTS)if(containsObjectType(normalized,group))return true;
+        return false;
+    }
+    private static List<List<String>> objectTypes(String normalized) {
+        return OBJECTS.stream().filter(group->containsObjectType(normalized,group)).toList();
+    }
+    private static List<List<String>> objectIntent(String normalized) {
+        int modifier = normalized.lastIndexOf('的');
+        if(modifier>0 && OBJECT_CONTEXT.matcher(normalized.substring(0,modifier)).find()) {
+            String head=normalized.substring(modifier+1);
+            List<List<String>> types=objectTypes(head);
+            // In a usage clause the referenced device is not necessarily the lost item.
+            if(!types.isEmpty() || GENERIC_OBJECT.matcher(head).find())return types;
+        }
+        return objectTypes(normalized);
+    }
     public static boolean relevant(String query,String document,double semantic) {
-        String first=normalize(query),second=normalize(document);
+        String first=normalize(query);
+        return relevant(query,first,document,"",semantic,objectIntent(first));
+    }
+    private static boolean relevant(String query,String first,String document,String title,double semantic,List<List<String>> required) {
+        String second=normalize(document);
         if(conflicts(query,document)>0)return false;
         for(List<String> brand:BRANDS)if(containsAny(first,brand)&&!containsAny(second,brand))return false;
-        // Object words and explicit product models are anchors: a shared color or location is insufficient.
-        for(List<String> object:OBJECTS)if(containsAny(first,object)&&!containsAny(second,object))return false;
+        if(!required.isEmpty()) {
+            String objectText=second;
+            // For a single target, a typed title outweighs objects mentioned in its description.
+            if(required.size()==1 && !title.isEmpty()) {
+                String normalizedTitle=normalize(title);
+                if(hasObjectType(normalizedTitle))objectText=normalizedTitle;
+            }
+            for(List<String> group:required)if(!containsObjectType(objectText,group))return false;
+        }
         Matcher models=Pattern.compile("(?:iphone|mate|nova|redmi|pura)\\d+[a-z]*").matcher(first);
         while(models.find())if(!Pattern.compile(Pattern.quote(models.group())+"(?![a-z0-9])").matcher(second).find())return false;
         return lexical(query,document)>0||brandOnlyMatch(query,document)||semantic>=SEMANTIC_RECALL;
@@ -124,6 +163,9 @@ public class Search {
     }
     private Map<String,Object> rank(String query,List<Map<String,Object>> candidates,Map<String,String> filters,Map<String,Object> source) {
         Map<String,Object> hints=suggestions(query); if(source!=null) {hints.put("category",source.get("category"));hints.put("location",source.get("location"));hints.put("date",source.get("event_date"));}
+        String normalizedQuery=normalize(query);
+        List<List<String>> titleIntent=source==null?List.of():objectTypes(normalize(str(source,"title")));
+        List<List<String>> required=titleIntent.isEmpty()?objectIntent(normalizedQuery):titleIntent;
         String mode=query.isBlank()?"recent":"keyword"; Map<String,Double> scores=Map.of();
         if(!query.isBlank()&&!candidates.isEmpty()) {try{scores=semantic(query,candidates); mode="hybrid";}catch(Exception exception){mode="keyword";}}
         List<Map<String,Object>> ranked=new ArrayList<>();
@@ -131,9 +173,12 @@ public class Search {
             Map<String,Object> item=new LinkedHashMap<>(original); List<String> reasons=new ArrayList<>();
             if(!query.isBlank()) {
                 String text=publicText(item);double similarity=scores.getOrDefault(item.get("id").toString(),0.0);
-                if(!relevant(query,text,similarity))continue;
-                double keyword=brandOnlyMatch(query,text)?1:lexical(query,text); double total=.25*keyword,weight=.25;
-                if(keyword>0)reasons.add("关键词命中");
+                if(!relevant(query,normalizedQuery,text,str(item,"title"),similarity,required))continue;
+                // Only weight the signals that actually carry evidence, matching the hint weights below.
+                // Averaging an absent keyword signal in as zero would cap semantic-only matches at
+                // 100*0.45*SEMANTIC_RECALL/0.70; this penalizes candidates that only have semantic evidence.
+                double keyword=brandOnlyMatch(query,text)?1:lexical(query,text); double total=0,weight=0;
+                if(keyword>0) {total+=.25*keyword;weight+=.25;reasons.add("关键词命中");}
                 if(mode.equals("hybrid")) {total+=.45*Math.max(0,Math.min(1,similarity));weight+=.45;item.put("semantic_score",similarity);if(keyword==0)reasons.add("语义相关");}
                 if(hints.containsKey("category")&&!str(item,"category").isBlank()) { boolean same=Objects.equals(hints.get("category"),item.get("category"));total+=.15*(same?1:0);weight+=.15;if(same)reasons.add("物品同类"); }
                 if(hints.containsKey("location")&&!str(item,"location").isBlank()) {double related=lexical(hints.get("location").toString(),str(item,"location"));total+=.10*related;weight+=.10;if(related==1)reasons.add("地点相关");}

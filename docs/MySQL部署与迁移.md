@@ -1,6 +1,6 @@
 # MySQL 部署与迁移
 
-当前源码使用 MySQL 8.0.16+、InnoDB 和 utf8mb4，Java SSM、MyBatis、Vue 和本地 BGE 保持原架构。当前 `dist/v1.2.0/` EXE 仍为历史 SQLite 版，没有重新制作或安装。
+当前源码使用 MySQL 8.0.16+、InnoDB 和 utf8mb4，Java SSM、MyBatis 和 Vue 保持原架构，语义模型默认为本地 GTE Base。当前 `dist/v1.2.0/` EXE 仍为历史 SQLite 版，没有重新制作或安装。
 
 ## 1. 创建数据库与连接账号
 
@@ -36,7 +36,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 测试配置为 `data/database-test.json`，数据库名必须以 `lostfound_test_` 开头，并授予该测试库 DROP 权限；`LOSTFOUND_TEST_DB_CONFIG` 可以指定配置位置。Java 集成测试独立使用该配置；Python 验证脚本会重置测试库中的七张业务表，绝不能指向业务库。测试数据库只对本项目测试使用，不放真实业务数据。运行多个验证脚本时依次执行，避免共用测试库互相覆盖。
 
-当前自动入口为 `scripts/verify_mysql.py`、`scripts/test_seed_demo.py`、`scripts/verify_vue_migration.py`、`scripts/verify_startup.py` 和 `scripts/verify_semantic_mysql.py`。迁移验证需要 SQLite 源文件，已归档时用 `--source-sqlite` 指定其位置；全新 MySQL 部署不需要旧库。`verify_account_upgrade.py` 保留 HTTP Client 供当前验证复用，其历史主程序已阻止用于 MySQL；旧 `verify_optimization.py` 已移至本机闲置归档，不作为当前入口。历史 EXE 制作入口也已阻止混合打包，不能用旧制作程序生成 MySQL 安装版。
+自动检查入口为 `verify_mysql.py`、`test_seed_demo.py`、`verify_vue_migration.py`、`verify_startup.py` 和 `verify_semantic_mysql.py`；当前 MySQL 验收脚本复用 `verification_http.py`。迁移验证需要 SQLite 源文件，已归档时用 `--source-sqlite` 指定；全新部署不需要旧库。
 
 启动数据目录默认是项目根目录。隔离启动指定 `-DataHome target\某目录` 时，数据库配置也应显式指定测试配置；停止使用同一个 DataHome，不会停止独立 MySQL Windows 服务。数据库服务可以继续供 Navicat 和其他项目使用。
 
@@ -89,6 +89,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 
 安装包自 2026-12-02 起按用户要求暂停更新。源码可以继续更新上传，已有 EXE 及其历史校验保留，不发布为 MySQL 安装包。优化过程中产生的旧库、备份与已结束验收副本集中保存于本机 `闲置文件和备份/`；历史报告中的原运行路径可通过归档清单定位，禁止上传该目录。
 
-上传 src、frontend、ai、scripts、docs、sql、config、根配置及 Maven Wrapper。models 只上传 README.md 与 bge-small-zh-v1.5/manifest.json；完整名单以源码更新说明为准。data、runtime、target、个人配置、管理员连接文件、数据库和附件均不上传。
+提交源码、脚本、文档、SQL、示例配置和 Maven Wrapper。`models/` 只提交 `README.md`、`gte-base-zh/` 的配置、分词器、清单及 Git LFS 跟踪的单份权重。数据库、附件、凭据及 `data/`、`runtime/` 和 `target/` 不提交。
 
-项目实际使用 `BAAI/bge-small-zh-v1.5`，配置架构为 BertModel，属于 BERT 编码模型。`models/README.md` 说明下载命令和固定 revision；`ai/download_model.py` 校验官方文件并下载到 models/bge-small-zh-v1.5。权重约 91.4 MiB，超过 GitHub 网页的单文件 25 MiB 限制，源码仓库不直接携带；可通过单独离线附件交付，或按说明下载。
+`ai/check_model.py` 只检查随项目交付的 GTE Base，详见[模型目录说明](../models/README.md)。

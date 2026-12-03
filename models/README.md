@@ -1,17 +1,12 @@
 # 本地语义模型
 
-项目使用 `BAAI/bge-small-zh-v1.5`，配置中的架构为 `BertModel`，输出 512 维中文句向量。目录名称是 `models/`。
+默认模型是 [`thenlper/gte-base-zh`](https://huggingface.co/thenlper/gte-base-zh)，在 CPU 上生成 768 维中文句向量，最长 512 tokens。
 
-源码仓库包含本说明和 `bge-small-zh-v1.5/manifest.json` 校验清单。模型权重及分词器由下载脚本获取，首次准备后可离线运行；不要把下载缓存、个人数据或整个本机目录上传。
+`gte-base-zh/` 是源码版唯一模型。`model.safetensors` 为 204,561,688 字节，超过 GitHub 普通 Git 文件限制，因此用 Git LFS 跟踪；其余配置、分词文件和 `manifest.json` 直接提交。不要添加第二份 `pytorch_model.bin` 或旧模型目录。
 
-在项目根目录执行：
+- **直接使用**：解压发行页附带的完整 ZIP（如果已发布）。GitHub 自动生成的源码 ZIP 默认可能不包含 LFS 文件实体，单独一个小文本指针不能运行。维护者应[配置源码归档包含 LFS 对象](https://docs.github.com/en/repositories/working-with-files/managing-large-files/managing-git-lfs-objects-in-archives-of-your-repository)或提供确认含完整权重的发行附件。
+- **Git 克隆**：先安装 Git LFS；克隆后若权重是指针，运行 `git lfs install` 和 `git lfs pull`。推送前用 `git lfs ls-files` 确认该权重已走 LFS。
 
-```powershell
-.\.venv\Scripts\python.exe ai\download_model.py
-```
-
-脚本从模型原站获取固定 revision `7999e1d3359715c523056ef9478215996d62a620`，下载前后的文件哈希核对后放入 `models/bge-small-zh-v1.5/`。该目录应包含模型权重、config.json、分词器文件和 manifest.json。AI 服务从这里离线加载，不向数据库发送模型文件。
-
-权重 `model.safetensors` 为 95,827,648 字节，超过 GitHub 网页单文件 25 MiB 上传限制；普通源码上传只携带模型说明和校验清单。需要离线转交源码时，可以另外打包模型目录作为附件；当前历史 EXE 已包含模型，但仍使用 SQLite，不能作为本轮 MySQL 源码的安装包。
+模型固定到 `71ab7947d6fac5b64aa299e6e40e6c2b2e85976c`，许可证见[上游模型卡（MIT）](https://huggingface.co/thenlper/gte-base-zh)。部署和启动使用 `ai/check_model.py` 比对本地文件大小和 SHA-256，不会联网补文件。历史 EXE 保留旧内置模型。
 
 语义演示样例见 `ai/semantic-demo-cases.json` 和 `sql/02-semantic-demo.sql`。这些是人工构造用例，不代表独立评测集上的准确率，也不证明物品属于某个人。

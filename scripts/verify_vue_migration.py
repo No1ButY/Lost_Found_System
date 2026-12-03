@@ -14,7 +14,7 @@ import urllib.request
 from urllib.parse import urlencode
 import zipfile
 
-from verify_account_upgrade import Client
+from verification_http import Client
 from mysql_database import reset_test_database
 
 ROOT = Path(__file__).resolve().parents[1]
