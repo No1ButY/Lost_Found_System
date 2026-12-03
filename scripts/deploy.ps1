@@ -42,11 +42,11 @@ function Find-DeploymentTools {
     }
     $node = Get-Command node.exe -ErrorAction SilentlyContinue
     $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
-    if (-not $node -or -not $npm) { throw '缺少 Node.js 和 npm：请安装 Node.js 22.12+ 或 24+ 后重新运行。' }
+    if (-not $node -or -not $npm) { throw '缺少 Node.js 和 npm：请安装 Node.js 24.x，或 22.x（至少 22.12）/26+ 后重新运行。' }
     $nodeVersion = Read-ToolOutput $node.Source @('--version')
     if ($nodeVersion -notmatch '^v(\d+)\.(\d+)\.' -or
-        -not (([int]$Matches[1] -eq 22 -and [int]$Matches[2] -ge 12) -or [int]$Matches[1] -ge 24)) {
-        throw '需要 Node.js 22.12+ 或 24+；请更新后重新运行。'
+        -not (([int]$Matches[1] -eq 22 -and [int]$Matches[2] -ge 12) -or [int]$Matches[1] -eq 24 -or [int]$Matches[1] -ge 26)) {
+        throw '需要 Node.js 24.x，或 22.x（至少 22.12）/26+；不支持 23.x、25.x。'
     }
     $environmentPython = Join-Path $projectRoot '.venv/Scripts/python.exe'
     $candidates = @()

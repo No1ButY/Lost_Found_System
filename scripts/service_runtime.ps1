@@ -21,6 +21,22 @@ $recordPath = Join-Path $runDirectory 'processes.json'
 $operationLock = $null
 $lockOwned = $false
 
+function Resolve-SourceJava {
+    if ($env:JAVA_HOME) {
+        $sourceJava = Join-Path $env:JAVA_HOME 'bin/java.exe'
+        if (-not (Test-Path -LiteralPath $sourceJava -PathType Leaf)) { throw 'JAVA_HOME 无效，请将它指向 JDK 21 或更高版本的安装目录。' }
+    } else {
+        $javaCommand = Get-Command java.exe -ErrorAction SilentlyContinue
+        if (-not $javaCommand) { throw '未找到 Java 21，请配置 JAVA_HOME 或 PATH 后重新启动。' }
+        $sourceJava = $javaCommand.Source
+    }
+    $javaVersion = & $sourceJava --version 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0 -or $javaVersion -notmatch '(?m)^(?:openjdk|java) (\d+)' -or [int]$Matches[1] -lt 21) {
+        throw '启动需要 Java 21 或更高版本，请检查 JAVA_HOME 或 PATH。'
+    }
+    return $sourceJava
+}
+
 function Expand-Record($entry) {
     if ($null -ne $entry.pid) { return $entry }
     if ($null -ne $entry.value) {
@@ -128,9 +144,7 @@ try {
         $jarPath = Join-Path $AppDirectory 'app.jar'
         $libraryPath = Join-Path $AppDirectory 'lib'
     } else {
-        $javaCommand = Get-Command java.exe -ErrorAction SilentlyContinue
-        if (-not $javaCommand) { throw '未找到 Java 21，请安装开发环境或使用新版 EXE 安装包。' }
-        $javaPath = $javaCommand.Source
+        $javaPath = Resolve-SourceJava
         $pythonPath = Join-Path $AppDirectory '.venv\Scripts\python.exe'
         $jarPath = Join-Path $AppDirectory 'target\lost-found-1.0.0.jar'
         $libraryPath = Join-Path $AppDirectory 'target\dependency'

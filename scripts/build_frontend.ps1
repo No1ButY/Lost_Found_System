@@ -2,7 +2,7 @@ param([ValidateSet('true', 'false')][string]$SkipTests = 'false')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
-if (-not $npmCommand) { throw 'Node.js 22.12+ or 24+ and npm are required to build the Vue frontend.' }
+if (-not $npmCommand) { throw 'Node.js 24.x, 22.x (>=22.12), or >=26 and npm are required to build the Vue frontend.' }
 Push-Location -LiteralPath "$projectRoot\frontend"
 try {
     $lockHash = (Get-FileHash -LiteralPath 'package-lock.json' -Algorithm SHA256).Hash

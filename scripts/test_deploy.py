@@ -281,6 +281,94 @@ Write-Output ('RESULT:' + (ConvertTo-Json -Compress @{ failed = $failed; stages 
             self.assertFalse((directory / '.venv').exists())
 
 
+@unittest.skipUnless(os.name == 'nt', 'Windows tool resolution')
+class ToolResolutionTests(unittest.TestCase):
+    def run_harness(self, source, body):
+        (ROOT / 'target').mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='tool-resolution-', dir=ROOT / 'target') as temporary:
+            harness = Path(temporary) / 'harness.ps1'
+            source_path = str(ROOT / source).replace("'", "''")
+            harness.write_text("""$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+$tokens = $null
+$errors = $null
+$tree = [Management.Automation.Language.Parser]::ParseFile('SOURCE', [ref]$tokens, [ref]$errors)
+if ($errors.Count) { throw 'PowerShell parse failed' }
+$tree.FindAll({ param($entry) $entry -is [Management.Automation.Language.FunctionDefinitionAst] }, $false) | ForEach-Object {
+    Invoke-Expression $_.Extent.Text
+}
+""".replace('SOURCE', source_path) + body, encoding='utf-8-sig')
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(harness)],
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+            self.assertEqual(0, result.returncode, result.stdout.decode('utf-8', errors='replace'))
+
+    def test_node_engine_boundaries(self):
+        self.run_harness('scripts/deploy.ps1', """
+$projectRoot = $PSScriptRoot
+$env:JAVA_HOME = $PSScriptRoot
+$PythonPath = 'fixture-python'
+function Test-Path { return $true }
+function Get-Command { param($Name, $ErrorAction) return @{ Source = $Name } }
+function Read-ToolOutput($Command, $Arguments) {
+    if ($Command -like '*javac.exe') { return 'javac 21.0.1' }
+    if ($Command -like '*java.exe') { return 'openjdk 21.0.1' }
+    if ($Command -eq 'node.exe') { return $script:nodeVersion }
+    return '{"executable":"fixture-python","version":[3,13],"bits":64}'
+}
+$cases = @{'v22.11.0'=$false; 'v22.12.0'=$true; 'v23.0.0'=$false; 'v24.0.0'=$true; 'v25.0.0'=$false; 'v26.0.0'=$true}
+foreach ($version in $cases.Keys) {
+    $script:nodeVersion = $version
+    $accepted = $false
+    try { $null = Find-DeploymentTools; $accepted = $true } catch {
+        if ($_.Exception.Message -notlike '*Node.js*') { throw }
+    }
+    if ($accepted -ne $cases[$version]) { throw "Wrong Node acceptance: $version" }
+}
+""")
+
+    def test_java_home_works_without_path_and_overrides_other_java(self):
+        self.run_harness('scripts/service_runtime.ps1', """
+$compiler = (Get-Command javac.exe).Source
+if (-not $env:JAVA_HOME) { $env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent $compiler) }
+$expected = Join-Path $env:JAVA_HOME 'bin/java.exe'
+$env:PATH = "$env:SystemRoot\\System32"
+function Get-Command { throw 'PATH Java must not be used when JAVA_HOME is set' }
+if ((Resolve-SourceJava) -ne $expected) { throw 'Wrong Java selected' }
+""")
+
+    def test_invalid_java_home_does_not_fall_back_to_path(self):
+        self.run_harness('scripts/service_runtime.ps1', """
+$env:JAVA_HOME = Join-Path $PSScriptRoot 'missing-jdk'
+try { $null = Resolve-SourceJava; throw 'Unexpected acceptance' } catch {
+    if ($_.Exception.Message -notlike '*JAVA_HOME*') { throw }
+}
+""")
+
+    def test_path_fallback_accepts_java_21_and_rejects_java_17(self):
+        self.run_harness('scripts/service_runtime.ps1', """
+$env:JAVA_HOME = ''
+$fixture = Join-Path $PSScriptRoot 'java.cmd'
+function Get-Command { param($Name, $ErrorAction) return @{ Source = $fixture } }
+foreach ($major in @(21,17)) {
+    [IO.File]::WriteAllText($fixture, "@echo off`r`necho openjdk $major.0.1`r`nexit /b 0`r`n")
+    $accepted = $false
+    try { $null = Resolve-SourceJava; $accepted = $true } catch {
+        if ($_.Exception.Message -notlike '*Java 21*') { throw }
+    }
+    if ($accepted -ne ($major -eq 21)) { throw "Wrong Java acceptance: $major" }
+}
+""")
+
+    def test_missing_java_has_actionable_error(self):
+        self.run_harness('scripts/service_runtime.ps1', """
+$env:JAVA_HOME = ''
+function Get-Command { param($Name, $ErrorAction) return $null }
+try { $null = Resolve-SourceJava; throw 'Unexpected acceptance' } catch {
+    if ($_.Exception.Message -notlike '*JAVA_HOME*PATH*') { throw }
+}
+""")
+
+
 if __name__ == '__main__':
     with redirect_stdout(io.StringIO()):
         unittest.main()

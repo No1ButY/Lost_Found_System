@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-03",
+  "source_baseline": "08e3354272ffc5d4e4070a5f9cbc8fe81cd5f8b1",
+  "deployment_tests": {"passed": 27, "new_tool_resolution_tests": 5},
+  "node_boundaries": {"22.11": false, "22.12": true, "23": false, "24": true, "25": false, "26": true},
+  "first_build": {"vue_passed": 35, "java_passed": 25, "java_failed": 1, "reason": "persistent dedicated test database retained earlier search records"},
+  "after_test_isolation_fix": {"maven_package": "passed", "vue_passed": 35, "java_mysql_passed": 26, "java_repeat_passed": 26},
+  "actual_startup": {"path": "Windows System32 only", "java_home": "valid JDK 21", "web_port": 18098, "ai_enabled": false, "started": true, "health": true, "stopped": true, "port_released": true, "data_home": "[项目根目录]/target/github-fix-20261203/target/java-home-preview"},
+  "mysql_recovery": {"service": "MySQL", "status": "Running", "port": 3306, "action": "start existing Windows service with administrator privileges", "log": "XA crash recovery finished; ready for connections", "application_connection": "read-only check passed", "test_connection": "passed", "binlog_deleted": false, "server_config_changed": false, "original_flush_failure_root_cause": "not established; did not recur during subsequent tests"},
+  "protected": ["business database unchanged", "database.json and database-test.json unchanged", "formal JAR unchanged", "historical EXE unchanged"],
+  "limits": ["No new computer installation", "No new AI inference validation", "No manual visual acceptance", "No installer update", "Test isolation and provisioning branches partly use mocks; Vue and Java MySQL tests use actual dependencies and service"]
+}

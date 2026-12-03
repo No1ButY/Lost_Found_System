@@ -36,6 +36,15 @@ public class SystemTest {
         business=context.getBean(Business.class);db=context.getBean(Db.class);search=context.getBean(Search.class);mvc=MockMvcBuilders.webAppContextSetup(context).build();administrator=db.userByName("admin");
     }
     @AfterAll static void shutdown(){if(context!=null)context.close();}
+    @BeforeEach void resetTestRecords() throws Exception {
+        try(var connection=context.getBean(javax.sql.DataSource.class).getConnection();var statement=connection.createStatement()) {
+            if(!Boolean.getBoolean("app.db.test")||!connection.getCatalog().startsWith("lostfound_test_")) throw new IllegalStateException("禁止清理业务数据库。");
+            connection.setAutoCommit(false);
+            for(String table:List.of("audit_logs","notifications","claims","item_images","attachments","items","users")) statement.executeUpdate("DELETE FROM "+table);
+            connection.commit();
+        }
+        business.initialize();administrator=db.userByName("admin");
+    }
     Map<String,Object> newUser(){String name="user_"+UUID.randomUUID().toString().replace("-","").substring(0,12);Map<String,Object> user=business.register(data("username",name,"display_name","测试用户","password","TestPassword123"));return db.user(id(user,"id"));}
     Map<String,Object> itemInput(){return data("type","FOUND","title","图书馆黑色折叠雨伞","category","雨伞","description","黑色折叠伞，伞柄有一条挂绳","location","图书馆","event_date",LocalDate.now().minusDays(1).toString(),"contact","秘密联系方式","hidden_features","秘密核验特征","images",List.of());}
     Map<String,Object> openItem(Map<String,Object> owner){Map<String,Object> item=business.createItem(owner,itemInput());business.review(administrator,id(item,"id"),true,"");return db.item(id(item,"id"));}

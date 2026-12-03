@@ -34,7 +34,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start.ps1
 ```
 
-测试配置为 `data/database-test.json`，数据库名必须以 `lostfound_test_` 开头，并授予该测试库 DROP 权限；`LOSTFOUND_TEST_DB_CONFIG` 可以指定配置位置。Java 集成测试独立使用该配置；Python 验证脚本会重置测试库中的七张业务表，绝不能指向业务库。测试数据库只对本项目测试使用，不放真实业务数据。运行多个验证脚本时依次执行，避免共用测试库互相覆盖。
+测试配置为 `data/database-test.json`，数据库名必须以 `lostfound_test_` 开头，并授予该测试库 DROP 权限；`LOSTFOUND_TEST_DB_CONFIG` 可以指定配置位置。Java 集成测试独立使用该配置，每个用例前校验真实连接库名、清理七张测试表并重建默认管理员；Python 验证脚本会重置测试库中的七张业务表，绝不能指向业务库。测试数据库只对本项目测试使用，不放真实业务数据。运行多个验证脚本时依次执行，避免共用测试库互相覆盖。
 
 当前自动入口为 `scripts/verify_mysql.py`、`scripts/test_seed_demo.py`、`scripts/verify_vue_migration.py`、`scripts/verify_startup.py` 和 `scripts/verify_semantic_mysql.py`。迁移验证需要 SQLite 源文件，已归档时用 `--source-sqlite` 指定其位置；全新 MySQL 部署不需要旧库。`verify_account_upgrade.py` 保留 HTTP Client 供当前验证复用，其历史主程序已阻止用于 MySQL；旧 `verify_optimization.py` 已移至本机闲置归档，不作为当前入口。历史 EXE 制作入口也已阻止混合打包，不能用旧制作程序生成 MySQL 安装版。
 
