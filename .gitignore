@@ -5,9 +5,7 @@ frontend/coverage/
 .venv/
 models/*
 !models/README.md
-!models/bge-small-zh-v1.5/
-models/bge-small-zh-v1.5/*
-!models/bge-small-zh-v1.5/manifest.json
+!models/gte-base-zh/
 data/
 runtime/
 tools/
@@ -15,6 +13,11 @@ __pycache__/
 *.pyc
 .idea/
 *.iml
+*.log
+*.part
+*.tmp
+.DS_Store
+Thumbs.db
 dist/
 /安装包制作/
 /闲置文件和备份/

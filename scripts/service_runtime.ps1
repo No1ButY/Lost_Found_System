@@ -26,7 +26,7 @@ function Resolve-SourceJava {
         $sourceJava = Join-Path $env:JAVA_HOME 'bin/java.exe'
         if (-not (Test-Path -LiteralPath $sourceJava -PathType Leaf)) { throw 'JAVA_HOME 无效，请将它指向 JDK 21 或更高版本的安装目录。' }
     } else {
-        $javaCommand = Get-Command java.exe -ErrorAction SilentlyContinue
+        $javaCommand = Get-Command java.exe -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $javaCommand) { throw '未找到 Java 21，请配置 JAVA_HOME 或 PATH 后重新启动。' }
         $sourceJava = $javaCommand.Source
     }
@@ -144,13 +144,18 @@ try {
         $jarPath = Join-Path $AppDirectory 'app.jar'
         $libraryPath = Join-Path $AppDirectory 'lib'
     } else {
-        $javaPath = Resolve-SourceJava
+        if ($needsWeb) { $javaPath = Resolve-SourceJava }
         $pythonPath = Join-Path $AppDirectory '.venv\Scripts\python.exe'
         $jarPath = Join-Path $AppDirectory 'target\lost-found-1.0.0.jar'
         $libraryPath = Join-Path $AppDirectory 'target\dependency'
     }
-    if ($needsWeb -and (-not (Test-Path -LiteralPath $javaPath) -or -not (Test-Path -LiteralPath $jarPath) -or -not (Test-Path -LiteralPath $libraryPath))) { throw '网站运行文件缺失。源码版请先运行 scripts/build.ps1；安装版请重新安装。' }
-    if ($needsAI -and -not (Test-Path -LiteralPath $pythonPath)) { throw "AI 运行环境缺失：$pythonPath。源码版请按 README 准备 .venv；安装版请重新安装。" }
+    if ($needsWeb -and (-not (Test-Path -LiteralPath $javaPath -PathType Leaf) -or -not (Test-Path -LiteralPath $jarPath -PathType Leaf) -or -not (Test-Path -LiteralPath $libraryPath -PathType Container))) { throw '网站运行文件缺失。源码版请双击“部署环境.cmd”；安装版请重新安装。' }
+    if ($needsAI -and -not (Test-Path -LiteralPath $pythonPath -PathType Leaf)) { throw 'AI 运行环境缺失。源码版请双击“部署环境.cmd”；安装版请重新安装。' }
+    if ($needsAI -and $Layout -eq 'Source') {
+        $modelCheck = Join-Path $AppDirectory 'ai/check_model.py'
+        & $pythonPath -X utf8 -B $modelCheck
+        if ($LASTEXITCODE -ne 0) { throw '本地模型校验失败；启动程序不会自动下载模型。请查看上方提示。' }
+    }
     if ($needsAI -and $Layout -eq 'Bundled') {
         $runtimeCheck = Join-Path $AppDirectory 'ai\runtime_check.py'
         if (-not (Test-Path -LiteralPath $runtimeCheck)) { throw "内置 Python 自检程序缺失，请重新安装。解释器：$pythonPath" }

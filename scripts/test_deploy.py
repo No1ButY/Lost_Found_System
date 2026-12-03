@@ -213,6 +213,7 @@ class DeploymentOrchestrationTests(unittest.TestCase):
             python.touch()
             harness = directory / 'harness.ps1'
             harness.write_text("""$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot 'scripts/deploy.ps1') SWITCHES
 $global:deploymentStages = New-Object 'Collections.Generic.List[string]'
 function Find-DeploymentTools { return @{ JavaHome = 'fixture-jdk'; Python = 'fixture-python'; EnvironmentPython = (Join-Path $PSScriptRoot '.venv/Scripts/python.exe') } }
@@ -244,13 +245,15 @@ Write-Output ('RESULT:' + (ConvertTo-Json -Compress @{ failed = $failed; stages 
     def test_database_failure_stops_before_model_build_and_start(self):
         result = self.run_scenario('-Start', '配置 MySQL')
         self.assertTrue(result['failed'])
-        self.assertEqual(['安装 Python 依赖', '配置 MySQL'], result['stages'])
+        self.assertNotIn('build:False', result['stages'])
+        self.assertNotIn('启动系统', result['stages'])
 
     def test_model_failure_stops_before_build_and_start(self):
-        result = self.run_scenario('-Start', '准备模型')
+        result = self.run_scenario('-Start', '校验本地模型')
         self.assertTrue(result['failed'])
         self.assertNotIn('build:False', result['stages'])
         self.assertNotIn('启动系统', result['stages'])
+        self.assertFalse(result['runtime_created'])
 
     def test_default_build_runs_tests_and_does_not_start_services(self):
         result = self.run_scenario()

@@ -21,12 +21,13 @@ from transformers import AutoModel, AutoTokenizer
 
 startup_logger.info('AI startup: runtime imported in %.2fs', time.perf_counter() - startup_started)
 
-MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / "models" / "bge-small-zh-v1.5"
+MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / "models" / "gte-base-zh"
 manifest = json.loads((MODEL_DIRECTORY / "manifest.json").read_text(encoding="utf-8"))
 torch.set_num_threads(max(1, min(4, os.cpu_count() or 1)))
 startup_logger.info('AI startup: loading local tokenizer and model')
 tokenizer = AutoTokenizer.from_pretrained(MODEL_DIRECTORY, local_files_only=True, trust_remote_code=False)
-model = AutoModel.from_pretrained(MODEL_DIRECTORY, local_files_only=True, trust_remote_code=False).eval()
+model = AutoModel.from_pretrained(MODEL_DIRECTORY, local_files_only=True, trust_remote_code=False,
+                                 use_safetensors=True, dtype=torch.float32).eval()
 startup_logger.info('AI startup: model ready in %.2fs', time.perf_counter() - startup_started)
 cache = OrderedDict()
 lock = threading.Lock()
@@ -64,7 +65,7 @@ def score(request: ScoreRequest):
         missing = list(dict.fromkeys(document.text for document in request.documents if document.text not in cache))
         for text, vector in zip(missing, encode(missing)):
             cache[text] = vector
-        query = encode(["为这个句子生成表示以用于检索相关文章：" + request.query])[0]
+        query = encode([request.query])[0]
         scores = {}
         for document in request.documents:
             cache.move_to_end(document.text)

@@ -157,8 +157,37 @@ public class SystemTest {
         assertFalse(Search.relevant("白色苹果手机","黑色苹果手机",.99));
         assertTrue(Search.relevant("苹果","白色 iPhone 15 手机",.4));
         assertTrue(Search.relevant("学生卡","蓝色校园卡",0));
-        assertFalse(Search.relevant("开门的小东西","铜制钥匙",.44));
-        assertTrue(Search.relevant("开门的小东西","铜制钥匙",.45));
+        assertFalse(Search.relevant("开门的小东西","铜制钥匙",.49));
+        assertTrue(Search.relevant("开门的小东西","铜制钥匙",.50));
+    }
+    @Test void usageClauseDoesNotRequireTheReferencedDevice() {
+        assertTrue(Search.relevant("在路上给手机充电的那只移动电源","白色便携充电宝",.65));
+        assertTrue(Search.relevant("控制电脑指针的无线设备","无线鼠标",.50));
+        assertTrue(Search.relevant("可插电脑存资料的随身碟","银色 U 盘",.65));
+        assertFalse(Search.relevant("无线键盘","无线耳机",.99));
+        assertFalse(Search.relevant("充电宝的配件","无线鼠标",.99));
+        assertFalse(Search.relevant("身份证","校园卡 透明卡套",.99));
+    }
+    @Test void keywordSearchUsesThePrimaryItemAndKeepsAliases() {
+        var keyboard=searchableItem("无线键盘","白色无线键盘","数码电子");
+        var generic=searchableItem("蓝牙设备","这件设备是一个无线键盘","数码电子");
+        searchableItem("无线鼠标","黑色无线鼠标，发现在键盘旁边","数码电子");
+        var result=search.search(Map.of("q","无线键盘"));
+        assertEquals("keyword",result.get("mode"));
+        assertEquals(2,result.get("total"));
+        var actual=((List<Map<String,Object>>)result.get("items")).stream().map(item->id(item,"id")).toList();
+        assertTrue(actual.containsAll(List.of(id(keyboard,"id"),id(generic,"id"))));
+        assertEquals(1,Search.lexical("移动电源","充电宝"));
+        assertEquals(1,Search.lexical("随身碟","银色 U 盘"));
+    }
+    @Test void matchingUsesTheSourceTitleOverOtherObjectsInItsDescription() {
+        var charger=searchableItem("白色便携充电宝","白色便携充电宝，有一根短线","数码电子");
+        var source=data("type","LOST","owner_id",id(administrator,"id"),"title","白色便携充电宝",
+                "description","白色便携充电宝，和手机放在一起","location",charger.get("location"),
+                "category",charger.get("category"),"event_date",charger.get("event_date"));
+        var result=search.matches(source);
+        var actual=((List<Map<String,Object>>)result.get("items")).stream().map(item->id(item,"id")).toList();
+        assertTrue(actual.contains(id(charger,"id")));
     }
     @Test void hybridSearchFiltersBeforeCountingAndPaging() throws Exception {
         var low=searchableItem("远航纪念徽章甲","纪念活动留下的一枚徽章","其他");

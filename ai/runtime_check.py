@@ -35,8 +35,9 @@ def inspect_runtime(app_root):
                 errors.append('依赖来自安装目录外：' + name)
         except Exception as failure:
             errors.append('AI 依赖加载失败：' + name + ' (' + str(failure) + ')')
-    model_root = app_root / 'models/bge-small-zh-v1.5'
-    for name in ('manifest.json', 'config.json', 'tokenizer_config.json', 'vocab.txt', 'model.safetensors'):
+    model_root = app_root / 'models/gte-base-zh'
+    for name in ('manifest.json', 'config.json', 'tokenizer.json', 'tokenizer_config.json',
+                 'special_tokens_map.json', 'vocab.txt', 'model.safetensors'):
         if not (model_root / name).is_file():
             errors.append('本地模型文件缺失：' + name)
     report['ok'] = not errors

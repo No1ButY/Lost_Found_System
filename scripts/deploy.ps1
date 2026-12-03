@@ -3,8 +3,7 @@
     [switch]$CheckOnly,
     [switch]$SkipTests,
     [string]$PythonPath = '',
-    [ValidatePattern('^[A-Za-z0-9_]{1,48}$')][string]$Database = 'lost_found',
-    [string]$ModelEndpoint = 'https://huggingface.co'
+    [ValidatePattern('^[A-Za-z0-9_]{1,48}$')][string]$Database = 'lost_found'
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -25,11 +24,14 @@ function Find-DeploymentTools {
             throw 'JAVA_HOME 无效，请将它指向 JDK 21 安装目录，然后重新打开部署入口。'
         }
     } else {
-        $compiler = Get-Command javac.exe -ErrorAction SilentlyContinue
-        if (-not $compiler) { throw '缺少 JDK 21：安装并配置 JAVA_HOME 或 PATH 后重新运行。' }
-        $javac = $compiler.Source
-        $javaHome = Split-Path -Parent (Split-Path -Parent $javac)
+        $runtime = Get-Command java.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $runtime) { throw '缺少 JDK 21：安装并配置 JAVA_HOME 或 PATH 后重新运行。' }
+        $properties = Read-ToolOutput $runtime.Source @('-XshowSettings:properties','-version')
+        if ($properties -notmatch '(?m)^\s*java\.home\s*=\s*(.+)$') { throw '无法从 PATH 中的 Java 定位 JDK，请设置 JAVA_HOME。' }
+        $javaHome = $Matches[1].Trim()
         $java = Join-Path $javaHome 'bin/java.exe'
+        $javac = Join-Path $javaHome 'bin/javac.exe'
+        if (-not (Test-Path -LiteralPath $javac -PathType Leaf)) { throw 'PATH 中找到了 Java，但不是完整 JDK。请安装 JDK 21+ 或设置 JAVA_HOME。' }
     }
     $javaVersion = Read-ToolOutput $java @('--version')
     $compilerVersion = Read-ToolOutput $javac @('-version')
@@ -85,13 +87,10 @@ function Invoke-SourceDeployment {
     if ($overrides.Count -gt 0) { throw '检测到数据库环境变量覆盖。请在没有这些覆盖变量的新窗口部署，使用 data 中的连接配置。' }
     if ($CheckOnly) {
         Write-Host '检查结束，未创建或修改文件，未连接数据库。'
-        Write-Host 'MySQL 需已安装并运行；正式部署时将检查连接、复用或创建配置，并下载依赖与模型。'
+        Write-Host '首次部署需要运行中的 MySQL、本地模型文件，以及下载项目依赖所需的网络。'
         return
     }
-    $endpoint = $null
-    if (-not [Uri]::TryCreate($ModelEndpoint, [UriKind]::Absolute, [ref]$endpoint) -or $endpoint.Scheme -ne 'https') {
-        throw '模型下载地址必须使用 HTTPS。'
-    }
+    Invoke-DeploymentCommand $tools.Python @('-X', 'utf8', '-B', (Join-Path $projectRoot 'ai/check_model.py')) '校验本地模型'
     $runDirectory = Join-Path $projectRoot 'runtime'
     New-Item -ItemType Directory -Force -Path $runDirectory | Out-Null
     $lock = $null
@@ -109,10 +108,9 @@ function Invoke-SourceDeployment {
         $databaseArguments = @('-B', (Join-Path $PSScriptRoot 'deploy_database.py'), '--data-dir', (Join-Path $projectRoot 'data'), '--database', $Database)
         if ($SkipTests) { $databaseArguments += '--skip-tests' }
         Invoke-DeploymentCommand $tools.EnvironmentPython $databaseArguments '配置 MySQL'
-        Write-Host '[3/5] 下载并校验本地语义模型'
-        Invoke-DeploymentCommand $tools.EnvironmentPython @('-B', (Join-Path $projectRoot 'ai/download_model.py'), '--endpoint', $ModelEndpoint) '准备模型'
-        Invoke-DeploymentCommand $tools.EnvironmentPython @('-B', '-c', "import torch,transformers,fastapi,uvicorn,pymysql; from transformers import AutoTokenizer,AutoModel; AutoTokenizer.from_pretrained('models/bge-small-zh-v1.5',local_files_only=True,trust_remote_code=False); AutoModel.from_pretrained('models/bge-small-zh-v1.5',local_files_only=True,trust_remote_code=False); print('AI dependencies and local model loaded successfully.')") '校验 AI 依赖与模型离线加载'
-        Write-Host '[4/5] 安装前端依赖、构建项目并运行测试'
+        Write-Host '[3/5] 验证语义模型离线加载'
+        Invoke-DeploymentCommand $tools.EnvironmentPython @('-B', '-c', "import pymysql,uvicorn; from ai.service import health; print(health())") '校验 AI 依赖与模型离线加载'
+        Write-Host '[4/5] 构建网站（开发模式会同时运行测试）'
         if ($SkipTests) { & (Join-Path $PSScriptRoot 'build.ps1') -SkipTests }
         else { & (Join-Path $PSScriptRoot 'build.ps1') }
         if ($LASTEXITCODE -ne 0) { throw '项目构建失败。' }

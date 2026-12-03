@@ -21,6 +21,7 @@ PS = Path(os.environ['SystemRoot']) / 'System32/WindowsPowerShell/v1.0/powershel
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--db-config', type=Path, default=ROOT / 'data/database-test.json')
+    parser.add_argument('--build-dir', type=Path, default=ROOT / 'target')
     args = parser.parse_args()
     reset_test_database(args.db_config)
     work = ROOT / 'target' / ('startup-v120-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
@@ -34,16 +35,22 @@ def main():
         shutil.copy2(ROOT / name, app / name)
     shutil.copy2(ROOT / '.venv/Scripts/python.exe', app / '.venv/Scripts/python.exe')
     shutil.copy2(ROOT / '.venv/pyvenv.cfg', app / '.venv/pyvenv.cfg')
-    shutil.copy2(ROOT / 'target/lost-found-1.0.0.jar', app / 'target/lost-found-1.0.0.jar')
-    shutil.copytree(ROOT / 'target/dependency', app / 'target/dependency')
+    # Reuse installed packages without copying the development virtual environment.
+    site = app / '.venv/Lib/site-packages'
+    site.mkdir(parents=True)
+    (site / 'verification.pth').write_text(str(ROOT / '.venv/Lib/site-packages') + '\n', encoding='utf-8')
+    shutil.copy2(ROOT / 'ai/check_model.py', app / 'ai/check_model.py')
+    shutil.copytree(ROOT / 'models/gte-base-zh', app / 'models/gte-base-zh', copy_function=os.link)
+    shutil.copy2(args.build_dir / 'lost-found-1.0.0.jar', app / 'target/lost-found-1.0.0.jar')
+    shutil.copytree(args.build_dir / 'dependency', app / 'target/dependency')
     fixture = (
         "import os,time\nfrom pathlib import Path\n"
         "time.sleep(float(os.environ.get('SHIGUANG_TEST_DELAY','0')))\n"
         "if os.environ.get('SHIGUANG_TEST_FAIL'): raise RuntimeError('intentional isolated startup failure')\n"
-        f"__file__ = {str(ROOT / 'ai/service.py')!r}\n"
-        "exec(compile(Path(__file__).read_text(encoding='utf-8'),__file__,'exec'))\n"
+        "exec(compile(Path(__file__).with_name('service_impl.py').read_text(encoding='utf-8'),__file__,'exec'))\n"
     )
     (app / 'ai/service.py').write_text(fixture, encoding='utf-8')
+    shutil.copy2(ROOT / 'ai/service.py', app / 'ai/service_impl.py')
     environment = os.environ.copy()
     for key in list(environment):
         if key.startswith('LOSTFOUND_DB_'):
@@ -66,7 +73,7 @@ def main():
     def run(command, extra=None, success=True, timeout=240):
         current = environment | (extra or {})
         with tempfile.TemporaryFile() as log:
-            result = subprocess.run(command, env=current, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+            result = subprocess.run(command, cwd=work, env=current, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
             log.seek(0)
             output = log.read().decode('utf-8', errors='replace')
         print(output.strip(), flush=True)
@@ -98,9 +105,11 @@ def main():
         run(start)
         timings['cold_seconds'] = round(time.monotonic() - started, 2)
         assert health() == {'ok': True, 'ai': True}
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:18790/health', timeout=10) as response:
+            assert json.load(response)['model'] == 'thenlper/gte-base-zh'
         initial = records()
         assert len(initial) == 2 and all('pid' in entry for entry in initial)
-        passed('source CMD starts the Vue JAR and real BGE in Chinese and space paths')
+        passed('source CMD starts the Vue JAR and real local embedding service in Chinese and space paths')
         default_stop = [os.environ['COMSPEC'], '/d', '/c', 'call', str(app / '停止系统.cmd')]
         output = run(default_stop)
         assert '当前数据目录没有正在运行的拾光服务' in output and str(app) in output
@@ -111,7 +120,7 @@ def main():
         inventory = json.loads((home / 'data/demo-fixtures.json').read_text(encoding='utf-8'))
         assert [len(inventory[key]) for key in ['accounts', 'items', 'claims']] == [5, 16, 7]
         passed('demo CMD initializes only the explicitly selected isolated database')
-        concurrent = [subprocess.Popen(start, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT) for _ in range(2)]
+        concurrent = [subprocess.Popen(start, cwd=work, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT) for _ in range(2)]
         for process in concurrent:
             assert process.wait(timeout=60) == 0
         assert records() == initial
@@ -175,7 +184,7 @@ def main():
         result = {'version': '1.2.0', 'database': 'MySQL', 'work': work.relative_to(ROOT).as_posix(), 'count': len(checks), 'checks': checks,
                   'timings': timings, 'services_stopped': True,
                   'original_timeout_reproduced': False, 'date': datetime.now().astimezone().isoformat()}
-        (ROOT / 'docs/启动稳定性验收.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
+        (work / 'verification.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
         print('VERIFIED:', len(checks), 'checks', flush=True)
     finally:
         run(stop)
