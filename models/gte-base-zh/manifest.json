@@ -1,0 +1,8 @@
+{"repository":"thenlper/gte-base-zh","revision":"71ab7947d6fac5b64aa299e6e40e6c2b2e85976c","files":[
+  {"name":"config.json","bytes":917,"sha256":"189eeff1fbf709d0e73288f317080957311aa1b1500b66d1c3cfaa30d48f87b4"},
+  {"name":"tokenizer.json","bytes":439389,"sha256":"fe020a4c6284052a6487f75005e91662262981c52642513af25772669c278a1e"},
+  {"name":"tokenizer_config.json","bytes":366,"sha256":"9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"},
+  {"name":"special_tokens_map.json","bytes":125,"sha256":"b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"},
+  {"name":"vocab.txt","bytes":109540,"sha256":"45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"},
+  {"name":"model.safetensors","bytes":204561688,"sha256":"479441f5aa472bc2f7b7a3043bb7c0d7ce10870650028f712efd5bc9034323f1"}
+]}

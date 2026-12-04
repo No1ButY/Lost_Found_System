@@ -151,6 +151,12 @@ try {
     }
     if ($needsWeb -and (-not (Test-Path -LiteralPath $javaPath) -or -not (Test-Path -LiteralPath $jarPath) -or -not (Test-Path -LiteralPath $libraryPath))) { throw '网站运行文件缺失。源码版请先运行 scripts/build.ps1；安装版请重新安装。' }
     if ($needsAI -and -not (Test-Path -LiteralPath $pythonPath)) { throw "AI 运行环境缺失：$pythonPath。源码版请按 README 准备 .venv；安装版请重新安装。" }
+    if ($needsAI -and $Layout -eq 'Source') {
+        $modelCheck = Join-Path $AppDirectory 'ai/check_model.py'
+        if (-not (Test-Path -LiteralPath $modelCheck -PathType Leaf)) { throw '模型自检程序缺失，请恢复源码中的 ai/check_model.py。' }
+        & $pythonPath -X utf8 -B $modelCheck
+        if ($LASTEXITCODE -ne 0) { throw '本地模型校验失败。请先停止本项目服务并双击“准备模型.cmd”，完成后重新启动。' }
+    }
     if ($needsAI -and $Layout -eq 'Bundled') {
         $runtimeCheck = Join-Path $AppDirectory 'ai\runtime_check.py'
         if (-not (Test-Path -LiteralPath $runtimeCheck)) { throw "内置 Python 自检程序缺失，请重新安装。解释器：$pythonPath" }

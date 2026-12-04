@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-04",
+  "deployment": "Desktop/测试/GTE旧规则合并版-20261203/项目",
+  "formal_project": "Lost_Found_System",
+  "model": "thenlper/gte-base-zh",
+  "model_changed": false,
+  "algorithm": "Formal Search.java/SearchText.java copied; only Search/Search$1 and three SearchText classes replaced/added in existing desktop JAR.",
+  "site_port": 18082,
+  "ai_port": 18782,
+  "site_left_running": true,
+  "threshold": {
+    "itemScore": 36,
+    "semanticRecall": 0.45
+  },
+  "before": {
+    "queries": 102,
+    "positive_queries": 63,
+    "found": 59,
+    "all_found": 58,
+    "target_pairs": 78,
+    "recalled_pairs": 70,
+    "negative_queries": 38,
+    "negative_with_results": 23,
+    "negative_items": 56
+  },
+  "after": {
+    "queries": 102,
+    "positive_queries": 63,
+    "found": 63,
+    "all_found": 62,
+    "target_pairs": 78,
+    "recalled_pairs": 76,
+    "negative_queries": 38,
+    "negative_with_results": 4,
+    "negative_items": 4
+  },
+  "checks": [
+    "Six formerly missing/common aliases return candidates",
+    "Charging-case accessory excluded from power-bank query",
+    "Location/date preserves object membership and itemScore",
+    "Filtering/counting/pagination agree",
+    "Explicit type/location/date conditions stay strict",
+    "Formal BGE website and model remain healthy"
+  ],
+  "database_unchanged": true,
+  "protected_files_unchanged": true,
+  "model_unchanged": true,
+  "unit_tests": {
+    "passed": 11,
+    "failed": 0
+  },
+  "startup": {
+    "seconds": 51.01,
+    "model_ready_seconds": 49.19
+  },
+  "scope": "Real desktop HTTP before/after; same 46 synthetic items and 102 frozen short queries, labels unchanged; not independent accuracy or visual acceptance.",
+  "remaining_negative_returns": [
+    {
+      "query": "绿色钥匙扣",
+      "titles": [
+        "铜制钥匙"
+      ]
+    },
+    {
+      "query": "调频耳机",
+      "titles": [
+        "白色无线耳机左耳单只"
+      ]
+    },
+    {
+      "query": "双Type-C数据线",
+      "titles": [
+        "灰色 Type-C 编织数据线"
+      ]
+    },
+    {
+      "query": "线代教材",
+      "titles": [
+        "高等数学教材"
+      ]
+    }
+  ],
+  "partially_recalled": [
+    {
+      "query": "水瓶",
+      "wanted_ids": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "returned_ids": [
+        103,
+        105,
+        104,
+        106
+      ]
+    }
+  ],
+  "archive": "闲置文件和备份/22-桌面测试版分阶段部署-20261204/",
+  "formal_runtime_updated": false,
+  "exe_updated": false
+}

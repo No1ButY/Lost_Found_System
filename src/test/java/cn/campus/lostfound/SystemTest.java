@@ -146,7 +146,7 @@ public class SystemTest {
         var huawei=searchableItem("华为 Mate 60 手机","黑色手机，透明保护壳","数码电子");
         var umbrella=openItem(newUser());
         Map<String,Object> result=search.search(Map.of("q","苹果","pageSize","1"));
-        assertEquals(1,result.get("total"));assertEquals(30.0,result.get("minScore"));
+        assertEquals(1,result.get("total"));assertEquals(36.0,result.get("minScore"));
         assertEquals(id(apple,"id"),id(((List<Map<String,Object>>)result.get("items")).getFirst(),"id"));
         assertTrue(((List<?>)search.search(Map.of("q","苹果","page","2","pageSize","1")).get("items")).isEmpty());
         var recent=search.search(Map.of());assertTrue((int)recent.get("total")>=3);assertNull(recent.get("minScore"));
@@ -161,10 +161,10 @@ public class SystemTest {
         assertTrue(Search.relevant("开门的小东西","铜制钥匙",.45));
     }
     @Test void hybridSearchFiltersBeforeCountingAndPaging() throws Exception {
-        var low=searchableItem("远航纪念徽章甲","纪念活动留下的一枚徽章","其他");
-        var high=searchableItem("远航纪念徽章乙","纪念活动留下的一枚徽章","其他");
+        var low=searchableItem("铜制钥匙甲","纪念活动留下的一枚徽章","其他");
+        var high=searchableItem("铜制钥匙乙","纪念活动留下的一枚徽章","其他");
         var unrelated=searchableItem("蓝鲸图案雨伞","雨伞外观带有鲸鱼图案","雨伞");
-        Map<String,Double> scores=Map.of(low.get("id").toString(),.28145,high.get("id").toString(),.2815,unrelated.get("id").toString(),.01);
+        Map<String,Double> scores=Map.of(low.get("id").toString(),.55999,high.get("id").toString(),.56,unrelated.get("id").toString(),.01);
         HttpServer model=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         model.createContext("/score",exchange->{
             Map<String,Object> request=JSON.readValue(exchange.getRequestBody(),Map.class);Map<String,Double> values=new HashMap<>();
@@ -173,10 +173,10 @@ public class SystemTest {
         });model.start();String previous=System.getProperty("app.ai");
         try {
             System.setProperty("app.ai","http://127.0.0.1:"+model.getAddress().getPort());Search hybrid=new Search(db);
-            var result=hybrid.search(Map.of("q","远航蓝鲸","pageSize","1"));
+            var result=hybrid.search(Map.of("q","开门的小东西","pageSize","1"));
             assertEquals("hybrid",result.get("mode"));assertEquals(1,result.get("total"));
-            var items=(List<Map<String,Object>>)result.get("items");assertEquals(id(high,"id"),id(items.getFirst(),"id"));assertEquals(30.0,items.getFirst().get("score"));
-            assertTrue(((List<?>)hybrid.search(Map.of("q","远航蓝鲸","pageSize","1","page","2")).get("items")).isEmpty());
+            var items=(List<Map<String,Object>>)result.get("items");assertEquals(id(high,"id"),id(items.getFirst(),"id"));assertEquals(36.0,items.getFirst().get("score"));
+            assertTrue(((List<?>)hybrid.search(Map.of("q","开门的小东西","pageSize","1","page","2")).get("items")).isEmpty());
         }finally{model.stop(0);System.setProperty("app.ai",previous);}
     }
 }

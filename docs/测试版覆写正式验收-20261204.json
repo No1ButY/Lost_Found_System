@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-04",
+  "action": "Overwrite formal source with previously merged desktop GTE baseline and staged search; retain newer formal tests and business data",
+  "model": "thenlper/gte-base-zh",
+  "revision": "71ab7947d6fac5b64aa299e6e40e6c2b2e85976c",
+  "dimension": 768,
+  "algorithm": {
+    "semantic_recall": 0.45,
+    "minimum_unrounded_item_score": 36,
+    "weights": {
+      "keyword": 0.25,
+      "semantic": 0.45,
+      "category": 0.15
+    },
+    "rerank": "score=itemScore+(100-itemScore)*(10L+5T)/100",
+    "description_used": false
+  },
+  "checks": {
+    "java": {
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0
+    },
+    "vue": 35,
+    "model_preparation": 14,
+    "deployment": 30,
+    "real_http_mysql_gte": 7,
+    "desktop_equivalent_queries": 102,
+    "full_package": true,
+    "original_test_database_restored": true,
+    "formal_database_preserved": true,
+    "desktop_database_preserved": true,
+    "formal_data_files_preserved": true,
+    "desktop_files_preserved": true,
+    "model_files": 6
+  },
+  "regression": {
+    "synthetic_items": 46,
+    "queries": 102,
+    "positive_queries": 63,
+    "any_primary_target": 63,
+    "all_primary_targets": 62,
+    "recalled_target_pairs": 76,
+    "target_pairs": 78,
+    "negative_queries": 38,
+    "negative_queries_with_results": 4,
+    "negative_items": 4,
+    "independent_accuracy": false
+  },
+  "runtime": {
+    "formal": {
+      "website": 8080,
+      "ai": 8765,
+      "ready": true,
+      "start_seconds": 17.07
+    },
+    "desktop": {
+      "website": 18082,
+      "ai": 18782,
+      "ready": true,
+      "changed": false
+    },
+    "jar_sha256": "fa56b3805ce155435fc61c0e9d85b44aca5bd342b8db348c1af560138eecda8e",
+    "dependencies_changed": false
+  },
+  "exe": {
+    "updated": false,
+    "sha256": "41d9733a81d35273d4bc3d9df823def135ad9de0977113a1af96d14aeb53d27d"
+  },
+  "github_uploaded": false,
+  "limitations": [
+    "Repeated synthetic regression, not independent accuracy",
+    "Known accessory/device, color absence, connector and textbook-subject errors",
+    "No browser visual acceptance, new machine deployment or large-scale latency test",
+    "Hikari shutdown executor warning followed by clean shutdown"
+  ]
+}

@@ -3,6 +3,8 @@ import { localDate } from './labels.js';
 
 const pages = new Set(['home', 'mine', 'claims', 'notifications', 'profile', 'profile-password',
   'admin-items', 'admin-claims', 'admin-users', 'admin-logs']);
+// Fill complete rows in the home grid at its one-, two- and three-column breakpoints.
+const searchPageSize = 12;
 const blankFilters = () => ({ q: '', type: '', category: '', location: '', status: '', from: '', to: '' });
 const blankPublish = () => ({ type: 'LOST', category: '', title: '', description: '', location: '',
   event_date: localDate(), contact: '', hidden_features: '' });
@@ -11,7 +13,7 @@ export function useApplication() {
   const state = reactive({
     user: null, csrf: '', categories: [], page: 'home', menuOpen: false,
     loading: false, error: '', rows: [], title: '', info: '', searchPage: 1,
-    filters: blankFilters(), search: { total: 0, pageSize: 10, mode: 'recent', suggestions: {} },
+    filters: blankFilters(), search: { total: 0, pageSize: searchPageSize, mode: 'recent', suggestions: {} },
     aiStatus: '正在连接检索服务', toast: { message: '', error: false },
     auth: { open: false, register: false, notice: '', busy: false, username: '', password: '', display_name: '' },
     publish: { open: false, editing: null, draft: blankPublish(), images: [], files: [], busy: false, error: '' },
@@ -139,7 +141,7 @@ export function useApplication() {
     state.loading = true;
     state.error = '';
     try {
-      const filters = new URLSearchParams({ ...state.filters, page: String(state.searchPage) });
+      const filters = new URLSearchParams({ ...state.filters, page: String(state.searchPage), pageSize: String(searchPageSize) });
       const result = await api('/api/items?' + filters);
       if (request !== viewRequest || state.page !== 'home' || disposed) return;
       state.search = result;

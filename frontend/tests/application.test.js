@@ -16,7 +16,12 @@ async function environment(options = {}) {
     if (special) return { ok: special.status < 400, status: special.status, json: async () => special.data };
     if (path === '/api/session') data = { user: server.user, csrf: server.csrf, categories: ['雨伞', '其他'] };
     else if (path === '/api/health') data = { ok: true, ai: true };
-    else if (path.startsWith('/api/items?')) data = { items: server.items, total: server.total, pageSize: 10, mode: 'hybrid', suggestions: server.suggestions };
+    else if (path.startsWith('/api/items?')) {
+      const params = new URLSearchParams(path.split('?')[1]);
+      const pageSize = Number(params.get('pageSize') || 10);
+      const offset = (Number(params.get('page') || 1) - 1) * pageSize;
+      data = { items: server.items.slice(offset, offset + pageSize), total: server.total, pageSize, mode: 'hybrid', suggestions: server.suggestions };
+    }
     else if (path === '/api/login') { server.user ||= user(); data = { user: server.user, csrf: 'login-token' }; }
     else if (path === '/api/logout' || path === '/api/account/password' || path === '/api/account') { server.user = null; data = { ok: true }; }
     else if (path === '/api/account/profile') { if (call.method === 'PUT') server.user = { ...server.user, ...call.body }; data = server.user; }
@@ -41,6 +46,33 @@ async function credentials(wrapper) {
 }
 
 describe('Vue application workflows', () => {
+  it('fills complete home rows and visits every result once across three pages', async () => {
+    const items = Array.from({ length: 27 }, (_, i) => ({ ...item(), id: i + 1, title: `Result ${i + 1}` }));
+    const { wrapper, server } = await environment({ items, total: items.length });
+    const seen = [];
+    for (const [page, count] of [[1, 12], [2, 12], [3, 3]]) {
+      const cards = wrapper.findAll('#content .item-card');
+      expect(cards).toHaveLength(count);
+      expect(wrapper.get('#pagination span').text()).toBe(`${page} / 3`);
+      seen.push(...cards.map(card => card.get('h3').text()));
+      if (page < 3) {
+        for (const columns of [1, 2, 3]) expect(cards.length % columns).toBe(0);
+        expect(wrapper.get('#pagination button:last-child').element.disabled).toBe(false);
+        await wrapper.get('#pagination button:last-child').trigger('click');
+        await flushPromises();
+      }
+    }
+    expect(seen).toEqual(items.map(row => row.title));
+    expect(wrapper.get('#pagination button:last-child').element.disabled).toBe(true);
+    expect(calls(server, '/api/items?').map(call => new URLSearchParams(call.path.split('?')[1]).get('pageSize'))).toEqual(['12', '12', '12']);
+    await wrapper.get('#pagination button:first-child').trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('#content .item-card').map(card => card.get('h3').text())).toEqual(items.slice(12, 24).map(row => row.title));
+    await wrapper.get('#search-form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.get('#pagination span').text()).toBe('1 / 3');
+    expect(wrapper.findAll('#content .item-card').map(card => card.get('h3').text())).toEqual(items.slice(0, 12).map(row => row.title));
+  });
   it('keeps the small decorative mascot on the public home page only', async () => {
     const { wrapper, app } = await environment();
     expect(wrapper.get('.lucky-mascot img').attributes()).toMatchObject({ alt: '', width: '64', height: '73' });

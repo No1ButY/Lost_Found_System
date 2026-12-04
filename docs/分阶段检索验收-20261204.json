@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-04",
+  "formal_model": "BAAI/bge-small-zh-v1.5",
+  "cases_sha256": "300a062ca145c6e2be3743551596bbf169d3c423430be29704488f4f3e7ccd57",
+  "controlled_baseline": "Old scoring, threshold36, title/category/location, no description; not former formal BGE30+description.",
+  "candidate": "Staged scoring, threshold36, cleaned title only, explicit aliases/type/accessory/conflict constraints, bounded context rerank.",
+  "scope": "Synthetic fixed-label regression, actual local float32 inference and real Java ranking replay with proxy database. Additional synthetic labels fixed before inference; not independent blind validation. Not webpage latency.",
+  "regression_cases": {
+    "items": 46,
+    "queries": 102,
+    "positive": 63,
+    "target_pairs": 78,
+    "negative": 38,
+    "allowed_only": 1
+  },
+  "additional_cases": {
+    "items": 12,
+    "queries": 18,
+    "positive": 12,
+    "target_pairs": 14,
+    "negative": 6
+  },
+  "bge": {
+    "baseline": {
+      "queries": 102,
+      "positive_queries": 63,
+      "found": 56,
+      "all_found": 54,
+      "target_pairs": 78,
+      "recalled_pairs": 65,
+      "negative_queries": 38,
+      "negative_with_results": 21,
+      "negative_items": 43,
+      "missed": [
+        "充电宝",
+        "充电头",
+        "耳塞",
+        "饭卡",
+        "随身碟",
+        "校园卡",
+        "拍子"
+      ],
+      "inference_and_replay_seconds": 2.855
+    },
+    "candidate": {
+      "queries": 102,
+      "positive_queries": 63,
+      "found": 63,
+      "all_found": 62,
+      "target_pairs": 78,
+      "recalled_pairs": 74,
+      "negative_queries": 38,
+      "negative_with_results": 4,
+      "negative_items": 4,
+      "missed": [],
+      "inference_and_replay_seconds": 3.595
+    },
+    "additional_baseline": {
+      "queries": 18,
+      "positive_queries": 12,
+      "found": 12,
+      "all_found": 12,
+      "target_pairs": 14,
+      "recalled_pairs": 14,
+      "negative_queries": 6,
+      "negative_with_results": 4,
+      "negative_items": 7,
+      "missed": [],
+      "inference_and_replay_seconds": 1.534
+    },
+    "additional_candidate": {
+      "queries": 18,
+      "positive_queries": 12,
+      "found": 12,
+      "all_found": 12,
+      "target_pairs": 14,
+      "recalled_pairs": 14,
+      "negative_queries": 6,
+      "negative_with_results": 2,
+      "negative_items": 2,
+      "missed": [],
+      "inference_and_replay_seconds": 1.696
+    }
+  },
+  "gte_control": {
+    "baseline": {
+      "queries": 102,
+      "positive_queries": 63,
+      "found": 59,
+      "all_found": 58,
+      "target_pairs": 78,
+      "recalled_pairs": 70,
+      "negative_queries": 38,
+      "negative_with_results": 23,
+      "negative_items": 56,
+      "missed": [
+        "充电头",
+        "耳塞",
+        "饭卡",
+        "校园卡"
+      ],
+      "inference_and_replay_seconds": 4.88
+    },
+    "candidate": {
+      "queries": 102,
+      "positive_queries": 63,
+      "found": 63,
+      "all_found": 62,
+      "target_pairs": 78,
+      "recalled_pairs": 76,
+      "negative_queries": 38,
+      "negative_with_results": 4,
+      "negative_items": 4,
+      "missed": [],
+      "inference_and_replay_seconds": 4.728
+    },
+    "additional_baseline": {
+      "queries": 18,
+      "positive_queries": 12,
+      "found": 12,
+      "all_found": 12,
+      "target_pairs": 14,
+      "recalled_pairs": 14,
+      "negative_queries": 6,
+      "negative_with_results": 4,
+      "negative_items": 8,
+      "missed": [],
+      "inference_and_replay_seconds": 1.881
+    },
+    "additional_candidate": {
+      "queries": 18,
+      "positive_queries": 12,
+      "found": 12,
+      "all_found": 12,
+      "target_pairs": 14,
+      "recalled_pairs": 14,
+      "negative_queries": 6,
+      "negative_with_results": 2,
+      "negative_items": 3,
+      "missed": [],
+      "inference_and_replay_seconds": 1.929
+    }
+  },
+  "build": {
+    "frontend_passed": 35,
+    "search_unit_passed": 11,
+    "mysql_integration_passed": 26,
+    "maven_package": "success",
+    "warning": "Hikari add-connection shutdown timeout warning; shutdown completed, no failed/skipped tests."
+  },
+  "real_http": {
+    "date": "2026-12-04T14:41:24",
+    "database": "MySQL test only",
+    "model": "BAAI/bge-small-zh-v1.5",
+    "checks": [
+      "Real MySQL publication/review and local BGE health are connected",
+      "Six short names/aliases are retrieved through the real hybrid endpoint",
+      "Whole objects/accessories, left/right ear and exam-grade conflicts are excluded",
+      "Changing the displayed description preserves ranking and semantic scores",
+      "Location changes only rerank qualified objects and cannot recall the charging case",
+      "Explicit filters, filtered pagination and empty browsing remain correct",
+      "Stopping BGE keeps alias retrieval available in keyword mode"
+    ],
+    "count": 7,
+    "error": null,
+    "services_stopped": true,
+    "scope": "Real HTTP/MySQL/local BGE functional checks; synthetic fixtures, no visual or accuracy certification."
+  },
+  "manual_visual": "not performed",
+  "limitations": [
+    "Description features not extracted",
+    "Unknown object types can still match unrelated titles",
+    "Parent device restrictions on accessories incomplete",
+    "Missing colors are not explicit conflicts",
+    "Multiple target queries still have recall losses"
+  ],
+  "archive": "闲置文件和备份/21-分阶段检索优化-20261204/验收证据/target/field-aware-search-20261204/"
+}

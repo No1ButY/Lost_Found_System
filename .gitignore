@@ -5,9 +5,9 @@ frontend/coverage/
 .venv/
 models/*
 !models/README.md
-!models/bge-small-zh-v1.5/
-models/bge-small-zh-v1.5/*
-!models/bge-small-zh-v1.5/manifest.json
+!models/gte-base-zh/
+models/gte-base-zh/*
+!models/gte-base-zh/manifest.json
 data/
 runtime/
 tools/

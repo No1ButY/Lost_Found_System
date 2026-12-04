@@ -219,6 +219,9 @@ function Find-DeploymentTools { return @{ JavaHome = 'fixture-jdk'; Python = 'fi
 function Invoke-DeploymentCommand([string]$Command, [string[]]$Arguments, [string]$Stage) {
     $global:deploymentStages.Add($Stage)
     if ($Stage -eq '配置 MySQL' -and $SkipTests -and $Arguments -notcontains '--skip-tests') { throw 'Missing database skip-tests argument' }
+    if ($Stage -eq '准备模型' -and ($Arguments -notcontains '--endpoint' -or $Arguments -notcontains $ModelEndpoint)) { throw 'Missing model endpoint argument' }
+    if ($Stage -eq '校验本地模型' -and $Arguments -notcontains (Join-Path $projectRoot 'ai/check_model.py')) { throw 'Missing local model verification' }
+    if ($Stage -eq '校验 AI 依赖与模型离线加载' -and $Arguments[-1] -notlike '*from ai.service import health*') { throw 'Model loading must use the production AI service' }
     if ($Stage -eq 'FAILURE') { throw 'simulated failure' }
 }
 $failed = $false
@@ -252,10 +255,27 @@ Write-Output ('RESULT:' + (ConvertTo-Json -Compress @{ failed = $failed; stages 
         self.assertNotIn('build:False', result['stages'])
         self.assertNotIn('启动系统', result['stages'])
 
+    def test_model_checksum_failure_stops_before_build_and_start(self):
+        result = self.run_scenario('-Start', '校验本地模型')
+        self.assertTrue(result['failed'])
+        self.assertEqual(['安装 Python 依赖', '配置 MySQL', '准备模型', '校验本地模型'], result['stages'])
+
+    def test_custom_https_model_endpoint_is_forwarded_to_downloader(self):
+        result = self.run_scenario("-ModelEndpoint 'https://models.example.invalid'")
+        self.assertFalse(result['failed'])
+        self.assertIn('准备模型', result['stages'])
+
+    def test_http_model_endpoint_is_rejected_before_mutating_stages(self):
+        result = self.run_scenario("-ModelEndpoint 'http://models.example.invalid'")
+        self.assertTrue(result['failed'])
+        self.assertEqual([], result['stages'])
+        self.assertFalse(result['runtime_created'])
+
     def test_default_build_runs_tests_and_does_not_start_services(self):
         result = self.run_scenario()
         self.assertFalse(result['failed'])
-        self.assertIn('build:False', result['stages'])
+        self.assertEqual(['安装 Python 依赖', '配置 MySQL', '准备模型', '校验本地模型',
+                          '校验 AI 依赖与模型离线加载', 'build:False'], result['stages'])
         self.assertNotIn('启动系统', result['stages'])
 
     def test_start_and_skip_tests_are_explicitly_forwarded(self):

@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from urllib.parse import urlencode
+import urllib.request
 
 from mysql_database import ROOT, connect, reset_test_database
 from seed_semantic_demo import seed
@@ -16,7 +17,7 @@ from verify_account_upgrade import Client
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Verify zero-title-overlap demonstration cases with real MySQL, HTTP and local BGE.')
+    parser = argparse.ArgumentParser(description='Verify zero-title-overlap demonstration cases with real MySQL, HTTP and local GTE.')
     parser.add_argument('--config', type=Path, default=ROOT / 'data/database-test.json')
     args = parser.parse_args()
     reset_test_database(args.config)
@@ -43,6 +44,10 @@ def main():
 
     try:
         run(start)
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://127.0.0.1:18791/health', timeout=10) as response:
+            model_health = json.load(response)
+        assert model_health['model'] == 'thenlper/gte-base-zh' and model_health['dimension'] == 768
         guest = Client('http://127.0.0.1:18091')
         for expected in fixture['cases']:
             query, title = expected['query'], expected['target_title']
@@ -79,7 +84,7 @@ def main():
             fallback.append({'query': expected['query'], 'mode': response['mode'], 'total': response['total']})
     finally:
         run(stop)
-    report = {'date': datetime.now().isoformat(timespec='seconds'), 'database': 'MySQL', 'model': 'BAAI/bge-small-zh-v1.5',
+    report = {'date': datetime.now().isoformat(timespec='seconds'), 'database': 'MySQL', 'model': model_health['model'], 'revision': model_health['revision'], 'dimension': model_health['dimension'],
         'cases': cases, 'negative_query': fixture['negative_query'], 'negative_total': negative['total'],
         'keyword_fallback': fallback, 'seed_repeat_preserves_records': True, 'seed_repeat_preserves_password_and_state': True,
         'services_stopped': True, 'work': work.relative_to(ROOT).as_posix(),

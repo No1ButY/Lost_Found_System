@@ -111,7 +111,8 @@ function Invoke-SourceDeployment {
         Invoke-DeploymentCommand $tools.EnvironmentPython $databaseArguments '配置 MySQL'
         Write-Host '[3/5] 下载并校验本地语义模型'
         Invoke-DeploymentCommand $tools.EnvironmentPython @('-B', (Join-Path $projectRoot 'ai/download_model.py'), '--endpoint', $ModelEndpoint) '准备模型'
-        Invoke-DeploymentCommand $tools.EnvironmentPython @('-B', '-c', "import torch,transformers,fastapi,uvicorn,pymysql; from transformers import AutoTokenizer,AutoModel; AutoTokenizer.from_pretrained('models/bge-small-zh-v1.5',local_files_only=True,trust_remote_code=False); AutoModel.from_pretrained('models/bge-small-zh-v1.5',local_files_only=True,trust_remote_code=False); print('AI dependencies and local model loaded successfully.')") '校验 AI 依赖与模型离线加载'
+        Invoke-DeploymentCommand $tools.EnvironmentPython @('-X', 'utf8', '-B', (Join-Path $projectRoot 'ai/check_model.py')) '校验本地模型'
+        Invoke-DeploymentCommand $tools.EnvironmentPython @('-X', 'utf8', '-B', '-c', "import pymysql,uvicorn; from ai.service import health; print(health())") '校验 AI 依赖与模型离线加载'
         Write-Host '[4/5] 安装前端依赖、构建项目并运行测试'
         if ($SkipTests) { & (Join-Path $PSScriptRoot 'build.ps1') -SkipTests }
         else { & (Join-Path $PSScriptRoot 'build.ps1') }

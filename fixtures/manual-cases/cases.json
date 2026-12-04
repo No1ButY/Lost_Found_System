@@ -1,0 +1,843 @@
+{
+  "version": 1,
+  "marker": "MANUAL_IMAGE_SEED_20261204_V1",
+  "notice": "全部为虚构测试物品。PNG 为本项目绘制的物品示意图，不是真实拾物照片。",
+  "items": [
+    {
+      "key": "M01",
+      "title": "黑色折叠雨伞",
+      "category": "雨伞",
+      "visual": "umbrella",
+      "color": "#303842",
+      "location": "图书馆二楼",
+      "days_ago": 1,
+      "description": "黑色三折伞，弯柄挂绳，伞面无姓名。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M01.png",
+        "images/M01-detail.png"
+      ]
+    },
+    {
+      "key": "M02",
+      "title": "蓝色长柄雨伞",
+      "category": "雨伞",
+      "visual": "umbrella",
+      "color": "#3976ba",
+      "location": "体育馆东门",
+      "days_ago": 2,
+      "description": "蓝色长柄伞，木色直柄。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M02.png"
+      ]
+    },
+    {
+      "key": "M03",
+      "title": "红色折叠雨伞",
+      "category": "雨伞",
+      "visual": "umbrella",
+      "color": "#bb4e50",
+      "location": "食堂一楼",
+      "days_ago": 3,
+      "description": "红色三折伞，黑色伞柄。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M03.png"
+      ]
+    },
+    {
+      "key": "M04",
+      "title": "蓝色保温杯",
+      "category": "水杯餐具",
+      "visual": "cup",
+      "color": "#3678a8",
+      "location": "图书馆二楼",
+      "days_ago": 1,
+      "description": "蓝色直筒保温杯，深色杯盖。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M04.png"
+      ]
+    },
+    {
+      "key": "M05",
+      "title": "白色水杯",
+      "category": "水杯餐具",
+      "visual": "cup",
+      "color": "#ecece6",
+      "location": "教学楼A座",
+      "days_ago": 2,
+      "description": "白色水杯，带圆形提手。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M05.png"
+      ]
+    },
+    {
+      "key": "M06",
+      "title": "红色保温壶",
+      "category": "水杯餐具",
+      "visual": "flask",
+      "color": "#b94950",
+      "location": "宿舍门口",
+      "days_ago": 4,
+      "description": "红色大容量保温壶，侧面把手。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M06.png"
+      ]
+    },
+    {
+      "key": "M07",
+      "title": "蓝色卡套校园卡",
+      "category": "证件卡片",
+      "visual": "card",
+      "color": "#4d80bd",
+      "location": "食堂门口",
+      "days_ago": 1,
+      "description": "蓝色卡套校园卡；图片仅有虚构示意，不含学号。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M07.png",
+        "images/M07-detail.png"
+      ]
+    },
+    {
+      "key": "M08",
+      "title": "绿色图书馆借阅证",
+      "category": "证件卡片",
+      "visual": "card",
+      "color": "#668b62",
+      "location": "图书馆一楼",
+      "days_ago": 2,
+      "description": "绿色卡套借阅证；无真实个人资料。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M08.png"
+      ]
+    },
+    {
+      "key": "M09",
+      "title": "橙色学生证",
+      "category": "证件卡片",
+      "visual": "card",
+      "color": "#ce8d44",
+      "location": "教学楼B座",
+      "days_ago": 5,
+      "description": "橙色证件套，无个人姓名和号码。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M09.png"
+      ]
+    },
+    {
+      "key": "M10",
+      "title": "白色无线耳机左耳单只",
+      "category": "数码电子",
+      "visual": "earbud_left",
+      "color": "#ededdf",
+      "location": "体育馆看台",
+      "days_ago": 1,
+      "description": "白色无线左耳单只，不含充电仓。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M10.png"
+      ]
+    },
+    {
+      "key": "M11",
+      "title": "白色无线耳机右耳单只",
+      "category": "数码电子",
+      "visual": "earbud_right",
+      "color": "#ededdf",
+      "location": "操场入口",
+      "days_ago": 2,
+      "description": "白色无线右耳单只，不含左耳。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M11.png"
+      ]
+    },
+    {
+      "key": "M12",
+      "title": "白色耳机充电仓",
+      "category": "数码电子",
+      "visual": "case",
+      "color": "#e8e5db",
+      "location": "图书馆三楼",
+      "days_ago": 1,
+      "description": "仅有白色充电仓，内部没有耳机。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M12.png"
+      ]
+    },
+    {
+      "key": "M13",
+      "title": "黑色有线耳机",
+      "category": "数码电子",
+      "visual": "headphones",
+      "color": "#34404b",
+      "location": "计算机实验室",
+      "days_ago": 3,
+      "description": "黑色有线头戴耳机，带连接线。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M13.png"
+      ]
+    },
+    {
+      "key": "M14",
+      "title": "白色电源适配器",
+      "category": "数码电子",
+      "visual": "charger",
+      "color": "#e4e3db",
+      "location": "教学楼B座",
+      "days_ago": 1,
+      "description": "白色插墙充电头，没有数据线。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M14.png"
+      ]
+    },
+    {
+      "key": "M15",
+      "title": "黑色移动电源",
+      "category": "数码电子",
+      "visual": "powerbank",
+      "color": "#39424a",
+      "location": "食堂二楼",
+      "days_ago": 2,
+      "description": "黑色长方形充电宝，四格电量指示灯。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M15.png"
+      ]
+    },
+    {
+      "key": "M16",
+      "title": "银色金属U盘",
+      "category": "数码电子",
+      "visual": "usb",
+      "color": "#aeb9bf",
+      "location": "实验楼大厅",
+      "days_ago": 1,
+      "description": "银色金属U盘，接口外露。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M16.png"
+      ]
+    },
+    {
+      "key": "M17",
+      "title": "灰色U盘转接头",
+      "category": "数码电子",
+      "visual": "adapter",
+      "color": "#7e8b91",
+      "location": "实验楼二楼",
+      "days_ago": 4,
+      "description": "灰色短转接头，不是存储U盘。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M17.png"
+      ]
+    },
+    {
+      "key": "M18",
+      "title": "灰色Type-C数据线",
+      "category": "数码电子",
+      "visual": "cable",
+      "color": "#74838d",
+      "location": "图书馆一楼",
+      "days_ago": 2,
+      "description": "灰色编织线，两端为USB与Type-C接口。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M18.png"
+      ]
+    },
+    {
+      "key": "M19",
+      "title": "白色Lightning数据线",
+      "category": "数码电子",
+      "visual": "cable",
+      "color": "#d9d8cf",
+      "location": "教学楼C座",
+      "days_ago": 6,
+      "description": "白色数据线，一端是Lightning接口。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M19.png"
+      ]
+    },
+    {
+      "key": "M20",
+      "title": "蓝色苹果iPhone 15手机",
+      "category": "数码电子",
+      "visual": "phone",
+      "color": "#4b80b4",
+      "location": "体育馆东门",
+      "days_ago": 1,
+      "description": "蓝色手机背面双摄，屏幕不展示个人信息。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M20.png",
+        "images/M20-detail.png"
+      ]
+    },
+    {
+      "key": "M21",
+      "title": "黑色华为Mate 60手机",
+      "category": "数码电子",
+      "visual": "phone",
+      "color": "#343e47",
+      "location": "食堂二楼",
+      "days_ago": 3,
+      "description": "黑色手机，背面圆形相机区域。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M21.png"
+      ]
+    },
+    {
+      "key": "M22",
+      "title": "灰色联想ThinkPad笔记本电脑",
+      "category": "数码电子",
+      "visual": "laptop",
+      "color": "#67737f",
+      "location": "教学楼B座203",
+      "days_ago": 2,
+      "description": "灰色笔记本电脑，屏幕为空白示意。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M22.png"
+      ]
+    },
+    {
+      "key": "M23",
+      "title": "黑色无线鼠标",
+      "category": "数码电子",
+      "visual": "mouse",
+      "color": "#353f48",
+      "location": "计算机实验室",
+      "days_ago": 1,
+      "description": "黑色无线鼠标，中间有滚轮。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M23.png"
+      ]
+    },
+    {
+      "key": "M24",
+      "title": "黑色双肩书包",
+      "category": "包袋",
+      "visual": "backpack",
+      "color": "#3a454d",
+      "location": "教学楼A座",
+      "days_ago": 2,
+      "description": "黑色双肩书包，前面有一个拉链袋。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M24.png",
+        "images/M24-detail.png"
+      ]
+    },
+    {
+      "key": "M25",
+      "title": "黄色斜挎小包",
+      "category": "包袋",
+      "visual": "satchel",
+      "color": "#d6a748",
+      "location": "食堂二楼",
+      "days_ago": 4,
+      "description": "黄色斜挎小包，长肩带，前盖扣。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M25.png"
+      ]
+    },
+    {
+      "key": "M26",
+      "title": "红色钱包",
+      "category": "包袋",
+      "visual": "wallet",
+      "color": "#b64e4e",
+      "location": "校门口",
+      "days_ago": 5,
+      "description": "红色折叠钱包，空包示意，不含证件或现金。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M26.png"
+      ]
+    },
+    {
+      "key": "M27",
+      "title": "银色钥匙串",
+      "category": "钥匙",
+      "visual": "keys",
+      "color": "#a8b4bc",
+      "location": "宿舍门口",
+      "days_ago": 1,
+      "description": "银色圆环上三把钥匙，没有门牌号码。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M27.png"
+      ]
+    },
+    {
+      "key": "M28",
+      "title": "黑色棒球帽",
+      "category": "衣物配饰",
+      "visual": "hat",
+      "color": "#38434b",
+      "location": "操场跑道边",
+      "days_ago": 2,
+      "description": "黑色棒球帽，正面无品牌标志。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M28.png"
+      ]
+    },
+    {
+      "key": "M29",
+      "title": "蓝色针织围巾",
+      "category": "衣物配饰",
+      "visual": "scarf",
+      "color": "#4b7eab",
+      "location": "图书馆二楼",
+      "days_ago": 3,
+      "description": "蓝色长围巾，末端流苏。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M29.png"
+      ]
+    },
+    {
+      "key": "M30",
+      "title": "红色毛线手套",
+      "category": "衣物配饰",
+      "visual": "gloves",
+      "color": "#bd5457",
+      "location": "食堂一楼",
+      "days_ago": 5,
+      "description": "红色毛线手套一副。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M30.png"
+      ]
+    },
+    {
+      "key": "M31",
+      "title": "绿色高等数学课本",
+      "category": "书籍文具",
+      "visual": "book",
+      "color": "#668b6a",
+      "location": "教学楼C座",
+      "days_ago": 1,
+      "description": "绿色封面课本，内页为空白示意。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M31.png"
+      ]
+    },
+    {
+      "key": "M32",
+      "title": "棕色手账簿",
+      "category": "书籍文具",
+      "visual": "notebook",
+      "color": "#a47c55",
+      "location": "图书馆一楼",
+      "days_ago": 2,
+      "description": "棕色硬皮记事本，带竖向绑带。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M32.png"
+      ]
+    },
+    {
+      "key": "M33",
+      "title": "黑色计算器",
+      "category": "书籍文具",
+      "visual": "calculator",
+      "color": "#3f4b55",
+      "location": "教学楼B座",
+      "days_ago": 4,
+      "description": "黑色计算器，屏幕仅显示演示数字。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M33.png"
+      ]
+    },
+    {
+      "key": "M34",
+      "title": "黑色近视眼镜",
+      "category": "衣物配饰",
+      "visual": "glasses",
+      "color": "#39434c",
+      "location": "图书馆三楼",
+      "days_ago": 2,
+      "description": "黑色矩形镜框，镜片透明。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M34.png"
+      ]
+    },
+    {
+      "key": "M35",
+      "title": "白色羽毛球拍",
+      "category": "其他",
+      "visual": "racket",
+      "color": "#e1e2d9",
+      "location": "体育馆",
+      "days_ago": 1,
+      "description": "白色椭圆拍框，黑色手柄，无品牌标志。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M35.png"
+      ]
+    },
+    {
+      "key": "M36",
+      "title": "橙色篮球",
+      "category": "其他",
+      "visual": "basketball",
+      "color": "#cf8a43",
+      "location": "操场篮球场",
+      "days_ago": 3,
+      "description": "橙色篮球，带深色分割线。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M36.png"
+      ]
+    },
+    {
+      "key": "M37",
+      "title": "白色足球",
+      "category": "其他",
+      "visual": "football",
+      "color": "#e9e6dc",
+      "location": "操场足球场",
+      "days_ago": 4,
+      "description": "白色足球，黑色五边形拼片。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M37.png"
+      ]
+    },
+    {
+      "key": "M38",
+      "title": "绿色饭盒",
+      "category": "水杯餐具",
+      "visual": "lunchbox",
+      "color": "#78976d",
+      "location": "食堂一楼",
+      "days_ago": 2,
+      "description": "绿色长方形饭盒，带两侧锁扣。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M38.png"
+      ]
+    },
+    {
+      "key": "M39",
+      "title": "粉色水瓶",
+      "category": "水杯餐具",
+      "visual": "bottle",
+      "color": "#d59baf",
+      "location": "宿舍门口",
+      "days_ago": 6,
+      "description": "粉色便携水瓶，短提绳。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M39.png"
+      ]
+    },
+    {
+      "key": "M40",
+      "title": "黑色键盘",
+      "category": "数码电子",
+      "visual": "keyboard",
+      "color": "#46525a",
+      "location": "计算机实验室",
+      "days_ago": 3,
+      "description": "黑色键盘，紧凑布局，无个人贴纸。",
+      "type": "FOUND",
+      "status": "OPEN",
+      "owner": "finder",
+      "images": [
+        "images/M40.png"
+      ]
+    },
+    {
+      "key": "M41",
+      "title": "黑色折叠雨伞",
+      "category": "雨伞",
+      "visual": "umbrella",
+      "color": "#303842",
+      "location": "图书馆二楼",
+      "days_ago": 2,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M41.png"
+      ]
+    },
+    {
+      "key": "M42",
+      "title": "蓝色保温杯",
+      "category": "水杯餐具",
+      "visual": "cup",
+      "color": "#3678a8",
+      "location": "图书馆二楼",
+      "days_ago": 2,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M42.png"
+      ]
+    },
+    {
+      "key": "M43",
+      "title": "蓝色卡套校园卡",
+      "category": "证件卡片",
+      "visual": "card",
+      "color": "#4d80bd",
+      "location": "食堂门口",
+      "days_ago": 2,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M43.png"
+      ]
+    },
+    {
+      "key": "M44",
+      "title": "白色无线耳机右耳单只",
+      "category": "数码电子",
+      "visual": "earbud_right",
+      "color": "#ededdf",
+      "location": "操场入口",
+      "days_ago": 3,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M44.png"
+      ]
+    },
+    {
+      "key": "M45",
+      "title": "黑色移动电源",
+      "category": "数码电子",
+      "visual": "powerbank",
+      "color": "#39424a",
+      "location": "食堂二楼",
+      "days_ago": 3,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M45.png"
+      ]
+    },
+    {
+      "key": "M46",
+      "title": "银色金属U盘",
+      "category": "数码电子",
+      "visual": "usb",
+      "color": "#aeb9bf",
+      "location": "实验楼大厅",
+      "days_ago": 2,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M46.png"
+      ]
+    },
+    {
+      "key": "M47",
+      "title": "黑色双肩书包",
+      "category": "包袋",
+      "visual": "backpack",
+      "color": "#3a454d",
+      "location": "教学楼A座",
+      "days_ago": 3,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M47.png"
+      ]
+    },
+    {
+      "key": "M48",
+      "title": "银色钥匙串",
+      "category": "钥匙",
+      "visual": "keys",
+      "color": "#a8b4bc",
+      "location": "宿舍门口",
+      "days_ago": 2,
+      "description": "在对应地点遗失了这件物品；图片为测试示意图，请通过隐藏特征核验归属。",
+      "type": "LOST",
+      "status": "OPEN",
+      "owner": "owner",
+      "images": [
+        "images/M48.png"
+      ]
+    },
+    {
+      "key": "M49",
+      "title": "粉色折叠雨伞",
+      "category": "雨伞",
+      "visual": "umbrella",
+      "color": "#d3a1b2",
+      "status": "PENDING",
+      "owner": "finder",
+      "type": "FOUND",
+      "location": "教学楼A座",
+      "days_ago": 1,
+      "description": "虚构带图手测样本，用于审核和终态筛选检查。",
+      "images": [
+        "images/M49.png"
+      ]
+    },
+    {
+      "key": "M50",
+      "title": "灰色针织围巾",
+      "category": "衣物配饰",
+      "visual": "scarf",
+      "color": "#89969c",
+      "status": "REJECTED",
+      "owner": "finder",
+      "type": "FOUND",
+      "location": "教学楼A座",
+      "days_ago": 2,
+      "description": "虚构带图手测样本，用于审核和终态筛选检查。",
+      "images": [
+        "images/M50.png"
+      ]
+    },
+    {
+      "key": "M51",
+      "title": "蓝色双肩书包",
+      "category": "包袋",
+      "visual": "backpack",
+      "color": "#477cae",
+      "status": "CLOSED",
+      "owner": "finder",
+      "type": "FOUND",
+      "location": "教学楼A座",
+      "days_ago": 3,
+      "description": "虚构带图手测样本，用于审核和终态筛选检查。",
+      "images": [
+        "images/M51.png"
+      ]
+    },
+    {
+      "key": "M52",
+      "title": "白色保温杯",
+      "category": "水杯餐具",
+      "visual": "cup",
+      "color": "#e5e3dc",
+      "status": "RESOLVED",
+      "owner": "owner",
+      "type": "LOST",
+      "location": "教学楼A座",
+      "days_ago": 4,
+      "description": "虚构带图手测样本，用于审核和终态筛选检查。",
+      "images": [
+        "images/M52.png"
+      ]
+    }
+  ]
+}

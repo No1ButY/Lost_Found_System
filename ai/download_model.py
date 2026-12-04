@@ -1,74 +1,90 @@
 import argparse
-import hashlib
-import json
+from http.client import HTTPException
 import os
 from pathlib import Path
+import tempfile
 import time
+import urllib.parse
 import urllib.request
 
-REPOSITORY = "BAAI/bge-small-zh-v1.5"
-ROOT = Path(__file__).resolve().parents[1]
+try:
+    from .check_model import MODEL_NAME, ROOT, load_manifest, valid_file, verify
+except ImportError:
+    from check_model import MODEL_NAME, ROOT, load_manifest, valid_file, verify
 
 
-def request_json(url):
-    with urllib.request.urlopen(url, timeout=25) as response:
-        return json.load(response)
+class HttpsRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, new_url):
+        if urllib.parse.urlsplit(new_url).scheme != 'https':
+            raise ValueError('拒绝将模型下载重定向到非 HTTPS 地址。')
+        return super().redirect_request(request, response, code, message, headers, new_url)
+
+
+def checked_endpoint(value):
+    endpoint = urllib.parse.urlsplit(value)
+    if endpoint.scheme != 'https' or not endpoint.hostname or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment:
+        raise ValueError('模型来源必须是无账号、查询参数和片段的 HTTPS 地址。')
+    return value.rstrip('/')
+
+
+def download_file(opener, url, target, entry):
+    for attempt in range(3):
+        temporary = None
+        try:
+            request = urllib.request.Request(url, headers={'User-Agent': 'LostFound-Model-Preparation/1.0'})
+            with tempfile.NamedTemporaryFile(prefix=f'.{target.name}.', suffix='.part', dir=target.parent, delete=False) as output:
+                temporary = Path(output.name)
+                with opener.open(request, timeout=90) as response:
+                    if urllib.parse.urlsplit(response.geturl()).scheme != 'https':
+                        raise ValueError('模型响应不是 HTTPS。')
+                    length = response.headers.get('Content-Length')
+                    if length is not None and int(length) != entry['bytes']:
+                        raise ValueError(f"文件大小与固定清单不符：{entry['name']}")
+                    received = 0
+                    while chunk := response.read(1024 * 1024):
+                        received += len(chunk)
+                        if received > entry['bytes']:
+                            raise ValueError(f"文件超出固定清单大小：{entry['name']}")
+                        output.write(chunk)
+                output.flush()
+                os.fsync(output.fileno())
+            if not valid_file(temporary, entry):
+                raise ValueError(f"文件大小或 SHA-256 校验失败：{entry['name']}")
+            os.replace(temporary, target)
+            return
+        except (OSError, ValueError, HTTPException) as error:
+            if attempt == 2:
+                raise RuntimeError(f"模型下载失败，未替换原文件：{entry['name']}；{error}") from error
+            print(f"下载未完成，准备重试：{entry['name']}（{attempt + 1}/3）", flush=True)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        time.sleep(2)
 
 
 def download(endpoint):
-    destination = ROOT / "models" / "bge-small-zh-v1.5"
-    destination.mkdir(parents=True, exist_ok=True)
-    metadata = request_json(f"{endpoint}/api/models/{REPOSITORY}/revision/7999e1d3359715c523056ef9478215996d62a620?blobs=true")
-    revision = metadata["sha"]
-    siblings = {item["rfilename"]: item for item in metadata["siblings"]}
-    weight = "model.safetensors" if "model.safetensors" in siblings else "pytorch_model.bin"
-    filenames = ["config.json", "tokenizer_config.json", "special_tokens_map.json", "vocab.txt", "tokenizer.json", "README.md", weight]
-    entries = []
-    for filename in filenames:
-        if filename not in siblings:
+    endpoint = checked_endpoint(endpoint)
+    manifest = load_manifest()
+    destination = ROOT / 'models' / MODEL_NAME
+    opener = urllib.request.build_opener(HttpsRedirectHandler())
+    print(f"模型将保存到：{destination}；来源：{endpoint}；固定版本：{manifest['revision']}。请先停止本项目服务。", flush=True)
+    for entry in manifest['files']:
+        target = destination / entry['name']
+        if valid_file(target, entry):
+            print(f"复用已校验文件：{entry['name']}", flush=True)
             continue
-        target = destination / filename
-        expected = siblings[filename].get("lfs", {}).get("sha256")
-        expected_blob = siblings[filename].get("blobId") if not expected else None
-        def valid_file(path):
-            if not path.exists():
-                return False
-            contents = path.read_bytes()
-            if expected:
-                return hashlib.sha256(contents).hexdigest() == expected
-            if expected_blob:
-                return hashlib.sha1(f"blob {len(contents)}\0".encode() + contents).hexdigest() == expected_blob
-            return False
-        if not valid_file(target):
-            temporary = target.with_suffix(target.suffix + ".part")
-            for attempt in range(3):
-                try:
-                    print(f"Downloading {filename} from {endpoint} revision {revision}", flush=True)
-                    url = f"{endpoint}/{REPOSITORY}/resolve/{revision}/{filename}"
-                    with urllib.request.urlopen(url, timeout=90) as response, temporary.open("wb") as output:
-                        while chunk := response.read(1024 * 1024):
-                            output.write(chunk)
-                    actual = hashlib.sha256(temporary.read_bytes()).hexdigest()
-                    if expected and actual != expected:
-                        raise RuntimeError(f"SHA-256 mismatch: {filename}")
-                    if expected_blob and not valid_file(temporary):
-                        raise RuntimeError(f"Git blob checksum mismatch: {filename}")
-                    temporary.replace(target)
-                    break
-                except Exception:
-                    if attempt == 2:
-                        raise
-                    time.sleep(2)
-        actual = hashlib.sha256(target.read_bytes()).hexdigest()
-        entries.append({"name": filename, "bytes": target.stat().st_size, "sha256": actual, "lfs_verified": bool(expected)})
-    manifest = {"repository": REPOSITORY, "revision": revision, "endpoint": endpoint, "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files": entries}
-    (destination / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(manifest, ensure_ascii=False, indent=2), flush=True)
+        print(f"下载并校验：{entry['name']}（{entry['bytes']:,} 字节）", flush=True)
+        url = f"{endpoint}/{manifest['repository']}/resolve/{manifest['revision']}/{urllib.parse.quote(entry['name'], safe='')}"
+        download_file(opener, url, target, entry)
+    verify()
+    print('模型准备完成，启动时无需联网。', flush=True)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--endpoint", default="https://huggingface.co")
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='按随源码提供的固定清单下载或修复本地 GTE 模型，不修改清单。')
+    parser.add_argument('--endpoint', default='https://huggingface.co', help='可信 HTTPS 模型来源，默认 Hugging Face')
     arguments = parser.parse_args()
-    os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
-    download(arguments.endpoint.rstrip("/"))
+    try:
+        download(arguments.endpoint)
+    except (OSError, ValueError, KeyError, RuntimeError) as error:
+        raise SystemExit(str(error)) from None

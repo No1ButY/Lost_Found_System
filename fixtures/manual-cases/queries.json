@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "key": "Q01",
+      "q": "饭卡",
+      "expected": [
+        "M07",
+        "M43"
+      ],
+      "excluded": [
+        "M08",
+        "M09"
+      ],
+      "purpose": "校园卡别名"
+    },
+    {
+      "key": "Q02",
+      "q": "随身碟",
+      "expected": [
+        "M16",
+        "M46"
+      ],
+      "excluded": [
+        "M17"
+      ],
+      "purpose": "U盘别名与转接头区分"
+    },
+    {
+      "key": "Q03",
+      "q": "充电头",
+      "expected": [
+        "M14"
+      ],
+      "excluded": [
+        "M12",
+        "M15"
+      ],
+      "purpose": "充电器别名"
+    },
+    {
+      "key": "Q04",
+      "q": "充电宝",
+      "expected": [
+        "M15",
+        "M45"
+      ],
+      "excluded": [
+        "M12",
+        "M14"
+      ],
+      "purpose": "移动电源与耳机仓区分"
+    },
+    {
+      "key": "Q05",
+      "q": "右耳耳机",
+      "expected": [
+        "M11",
+        "M44"
+      ],
+      "excluded": [
+        "M10"
+      ],
+      "purpose": "左右耳冲突"
+    },
+    {
+      "key": "Q06",
+      "q": "黑色雨伞",
+      "expected": [
+        "M01",
+        "M41"
+      ],
+      "excluded": [
+        "M02",
+        "M03"
+      ],
+      "purpose": "颜色冲突"
+    },
+    {
+      "key": "Q07",
+      "q": "蓝色苹果手机",
+      "expected": [
+        "M20"
+      ],
+      "excluded": [
+        "M21"
+      ],
+      "purpose": "品牌颜色冲突"
+    },
+    {
+      "key": "Q08",
+      "q": "滑鼠",
+      "expected": [
+        "M23"
+      ],
+      "excluded": [
+        "M40"
+      ],
+      "purpose": "鼠标别名"
+    },
+    {
+      "key": "Q09",
+      "q": "拍子",
+      "expected": [
+        "M35"
+      ],
+      "excluded": [
+        "M36",
+        "M37"
+      ],
+      "purpose": "球拍与球区分"
+    },
+    {
+      "key": "Q10",
+      "q": "借书证",
+      "expected": [
+        "M08"
+      ],
+      "excluded": [
+        "M07",
+        "M09"
+      ],
+      "purpose": "借阅证与学生证区分"
+    },
+    {
+      "key": "Q11",
+      "q": "钥匙",
+      "expected": [
+        "M27",
+        "M48"
+      ],
+      "excluded": [],
+      "purpose": "寻物招领与同类结果"
+    },
+    {
+      "key": "Q12",
+      "q": "恐龙蛋化石",
+      "expected": [],
+      "excluded": [],
+      "emptyWithinFixtures": true,
+      "purpose": "无对应物品负例"
+    }
+  ]
+}
