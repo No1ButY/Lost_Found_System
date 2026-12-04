@@ -2,9 +2,11 @@
 import AppDialog from './AppDialog.vue';
 import ItemCard from './ItemCard.vue';
 import AppIcon from './AppIcon.vue';
+import { computed } from 'vue';
 import { labels, localDate } from '../labels.js';
 const props = defineProps({ app: Object });
 const state = props.app.state;
+const adminEditing = computed(() => state.user?.role === 'ADMIN' && !!state.publish.editing);
 </script>
 
 <template>
@@ -20,7 +22,7 @@ const state = props.app.state;
     </form>
   </AppDialog>
 
-  <AppDialog id="publish-dialog" :open="state.publish.open" :title="state.publish.editing ? '修改信息 · 重新审核' : '发布一份线索'" wide @close="state.publish.open = false">
+  <AppDialog id="publish-dialog" :open="state.publish.open" :title="adminEditing ? '修改信息 · 管理员确认' : state.publish.editing ? '修改信息 · 重新审核' : '发布一份线索'" wide @close="state.publish.open = false">
     <form v-if="state.publish.open" id="publish-form" class="stack" @submit.prevent="app.savePublish">
       <div class="form-grid"><label>信息类型<select v-model="state.publish.draft.type" name="type"><option value="LOST">我丢了物品 · 寻物启事</option><option value="FOUND">我拾到物品 · 招领启事</option></select></label><label>物品类别<select v-model="state.publish.draft.category" name="category" required><option v-for="category in state.categories" :key="category">{{ category }}</option></select></label></div>
       <label>标题<input v-model="state.publish.draft.title" name="title" required minlength="2" maxlength="80" placeholder="例如：图书馆拾到黑色折叠伞"></label>
@@ -30,9 +32,9 @@ const state = props.app.state;
       <label>隐藏核验特征 · 仅本人和管理员可见<textarea v-model="state.publish.draft.hidden_features" name="hidden_features" maxlength="500" rows="2" placeholder="例如：杯底的刻字，不会用于公开搜索。"></textarea></label>
       <label>公开图片 · 最多三张 JPEG / PNG，每张不超过 5MB<input type="file" name="photos" accept="image/jpeg,image/png" multiple @change="state.publish.files = Array.from($event.target.files)"></label>
       <div v-if="state.publish.images.length" class="detail-photos"><img v-for="image in state.publish.images" :key="image" :src="'/media/' + image" alt="已上传的公开图片"></div>
-      <p class="muted">{{ state.publish.images.length ? '未选择新图片时保留原图；选择新图片后替换原图。' : '' }}发布和修改后需要管理员审核。请先给证件图片脱敏。</p>
+      <p class="muted">{{ state.publish.images.length ? '未选择新图片时保留原图；选择新图片后替换原图。' : '' }}{{ adminEditing ? '管理员确认更改后立即生效，无需再次审核。' : '发布和修改后需要管理员审核。' }}请先给证件图片脱敏。</p>
       <p v-if="state.publish.error" class="auth-notice" role="alert">{{ state.publish.error }}</p>
-      <button class="button primary" type="submit" :disabled="state.publish.busy">提交审核</button>
+      <button class="button primary" type="submit" :disabled="state.publish.busy">{{ adminEditing ? '确认更改' : '提交审核' }}</button>
     </form>
   </AppDialog>
 

@@ -112,6 +112,45 @@ public class SystemTest {
     }
     @Test void duplicateActiveApplicationsAndSelfClaimsAreRejected(){Map<String,Object> owner=newUser(),item=openItem(owner),applicant=newUser();assertThrows(AppException.class,()->apply(owner,item));apply(applicant,item);assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->apply(applicant,item));}
     @Test void editingRequiresReviewAndLocksAfterClaim(){Map<String,Object> owner=newUser(),item=openItem(owner);business.editItem(owner,id(item,"id"),itemInput());assertEquals("PENDING",db.item(id(item,"id")).get("status"));business.review(administrator,id(item,"id"),true,"");apply(newUser(),item);assertThrows(AppException.class,()->business.editItem(owner,id(item,"id"),itemInput()));}
+    @Test void administratorEditsConfirmPendingRejectedAndOpenItems() throws Exception {
+        for(String previous:List.of("PENDING","REJECTED","OPEN")) {
+            var owner=newUser();var item=business.createItem(owner,itemInput());long itemId=id(item,"id");
+            if(!previous.equals("PENDING")) business.review(administrator,itemId,previous.equals("OPEN"),"原审核说明");
+            var input=itemInput();input.put("title","管理员已确认的折叠雨伞");input.put("status","CLOSED");
+            mvc.perform(put("/api/items/"+itemId).session(session(administrator)).header("X-CSRF-Token","test-token").contentType("application/json").content(JSON.writeValueAsString(input)))
+                .andExpect(status().isOk()).andExpect(result->assertEquals("OPEN",JSON.readTree(result.getResponse().getContentAsByteArray()).get("status").asText()));
+            assertEquals("管理员已确认的折叠雨伞",business.detail(itemId,null).get("title"));
+            assertEquals(id(owner,"id"),id(db.item(itemId),"owner_id"));assertEquals("",db.item(itemId).get("review_note"));
+            assertTrue(db.notifications(id(owner,"id")).stream().anyMatch(row->str(row,"message").contains("已由管理员确认更改，已生效")));
+            assertTrue(db.logs().stream().anyMatch(row->id(row,"target_id")==itemId&&"管理员确认更改".equals(row.get("action"))));
+        }
+    }
+    @Test void administratorCanConfirmOwnEditsAndKeepsOthersImages() {
+        var own=business.createItem(administrator,itemInput());assertEquals("PENDING",own.get("status"));
+        assertEquals("OPEN",business.editItem(administrator,id(own,"id"),itemInput()).get("status"));
+        var owner=newUser();var item=openItem(owner);long itemId=id(item,"id");
+        var image=data("owner_id",owner.get("id"),"stored_name",UUID.randomUUID()+".png","mime","image/png","kind","PUBLIC","created_at",now());
+        db.insertAttachment(image);db.linkImage(itemId,id(image,"id"));
+        var input=itemInput();input.put("images",List.of(id(image,"id")));
+        var updated=business.editItem(administrator,itemId,input);
+        assertEquals("OPEN",updated.get("status"));assertEquals(List.of(id(image,"id")),db.images(itemId));
+    }
+    @Test void normalUserCannotForgeAnAdministratorEdit() throws Exception {
+        var owner=newUser();var item=openItem(owner);long itemId=id(item,"id");var input=itemInput();
+        input.put("status","OPEN");input.put("role","ADMIN");input.put("owner_id",administrator.get("id"));
+        mvc.perform(put("/api/items/"+itemId).session(session(owner)).header("X-CSRF-Token","test-token").contentType("application/json").content(JSON.writeValueAsString(input)))
+            .andExpect(status().isOk()).andExpect(result->assertEquals("PENDING",JSON.readTree(result.getResponse().getContentAsByteArray()).get("status").asText()));
+        assertEquals(id(owner,"id"),id(db.item(itemId),"owner_id"));
+        assertEquals(404,assertThrows(AppException.class,()->business.detail(itemId,null)).status);
+    }
+    @Test void administratorEditStillRespectsClaimHistoryAndFinishedItems() {
+        var claimed=openItem(newUser());apply(newUser(),claimed);
+        assertEquals(409,assertThrows(AppException.class,()->business.editItem(administrator,id(claimed,"id"),itemInput())).status);
+        assertEquals("OPEN",db.item(id(claimed,"id")).get("status"));
+        var closed=openItem(newUser());business.close(administrator,id(closed,"id"),false);
+        assertEquals(409,assertThrows(AppException.class,()->business.editItem(administrator,id(closed,"id"),itemInput())).status);
+        assertEquals("CLOSED",db.item(id(closed,"id")).get("status"));
+    }
     @Test void cancelledHandoverReopensItem(){Map<String,Object> item=openItem(newUser()),claim=apply(newUser(),item);business.claimAction(administrator,id(claim,"id"),"approve","");business.claimAction(administrator,id(claim,"id"),"cancel","无法确认所有权");assertEquals("OPEN",db.item(id(item,"id")).get("status"));assertEquals("CANCELLED",db.claim(id(claim,"id")).get("status"));}
     @Test void closingCancelsAllActiveClaims(){Map<String,Object> item=openItem(newUser()),claim=apply(newUser(),item);business.close(administrator,id(item,"id"),false);assertEquals("CANCELLED",db.claim(id(claim,"id")).get("status"));assertEquals("CLOSED",db.item(id(item,"id")).get("status"));}
     @Test void accountDeletionRequiresFinishedBusiness(){Map<String,Object> owner=newUser(),item=openItem(owner);assertThrows(AppException.class,()->business.deleteAccount(owner,"TestPassword123"));business.close(owner,id(item,"id"),false);business.deleteAccount(owner,"TestPassword123");assertEquals("DELETED",db.user(id(owner,"id")).get("status"));assertEquals("",db.user(id(owner,"id")).get("password_hash"));assertTrue(db.ownItems(id(owner,"id")).isEmpty());}

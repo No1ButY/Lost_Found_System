@@ -118,10 +118,11 @@ public class Business {
     }
     @Transactional public Map<String,Object> editItem(Map<String,Object> user,long itemId,Map<String,Object> input) {
         Map<String,Object> previous = lockItem(itemId); requireOwner(user,previous);
-        Map<String,Object> item = itemInput(input); item.put("id",itemId);
+        boolean confirmed = admin(user);
+        Map<String,Object> item = itemInput(input); item.put("id",itemId); item.put("status",confirmed?"OPEN":"PENDING");
         if (db.editItem(item)!=1) throw fail(409,"已有申领历史或信息已结束，不能直接修改；请先处理相关流程");
         if (!admin(user) || id(user,"id")==id(previous,"owner_id")) images(input,itemId,user);
-        notify(id(previous,"owner_id"),"信息《"+str(item,"title")+"》已修改，等待重新审核"); audit(user,"修改","item",itemId,""); return detail(itemId,user);
+        notify(id(previous,"owner_id"),"信息《"+str(item,"title")+"》"+(confirmed?"已由管理员确认更改，已生效":"已修改，等待重新审核")); audit(user,confirmed?"管理员确认更改":"修改","item",itemId,""); return detail(itemId,user);
     }
     @Transactional public void deleteItem(Map<String,Object> user,long itemId) {
         Map<String,Object> item = lockItem(itemId); requireOwner(user,item);

@@ -286,10 +286,45 @@ describe('Vue application workflows', () => {
     expect(app.state.detail.proof).toContain('班级');
   });
   it('edits an existing item while preserving images when no new image is selected', async () => {
-    const { app, server } = await environment({ items: [{ ...item(), images: [67], contact: '私密联系方式', hidden_features: '伞底刻字' }] });
+    const { wrapper, app, server } = await environment({ items: [{ ...item(), images: [67], contact: '私密联系方式', hidden_features: '伞底刻字' }] });
     await app.openPublish(21); expect(app.state.publish.draft.contact).toBe('私密联系方式');
+    await flushPromises();
+    expect(wrapper.get('#publish-form button[type=submit]').text()).toBe('提交审核');
     app.state.publish.draft.title = '修改后的标题'; await app.savePublish();
     expect(calls(server, '/api/items/21', 'PUT')[0].body).toMatchObject({ title: '修改后的标题', images: [67], hidden_features: '伞底刻字' });
+    expect(app.state.toast.message).toBe('提交成功，请等待管理员审核');
+  });
+  it('lets administrators confirm edits with matching dialog copy and success feedback', async () => {
+    const { wrapper, app, server } = await environment({ user: { ...user(), role: 'ADMIN' } });
+    await app.navigate('admin-items');
+    await app.openPublish(21); await flushPromises();
+    expect(wrapper.get('#publish-form button[type=submit]').text()).toBe('确认更改');
+    expect(wrapper.get('#publish-dialog').text()).toContain('管理员确认更改后立即生效，无需再次审核');
+    expect(wrapper.get('#publish-dialog').text()).not.toContain('重新审核');
+    app.state.publish.draft.title = '管理员修改后的标题';
+    await wrapper.get('#publish-form').trigger('submit'); await flushPromises();
+    expect(calls(server, '/api/items/21', 'PUT')[0].body.title).toBe('管理员修改后的标题');
+    expect(app.state.toast.message).toBe('更改已确认，已生效');
+    expect(app.state.page).toBe('admin-items');
+    expect(app.state.publish.open).toBe(false);
+  });
+  it('keeps new administrator publications on the existing review flow', async () => {
+    const { wrapper, app } = await environment({ user: { ...user(), role: 'ADMIN' } });
+    await app.openPublish(); await flushPromises();
+    expect(wrapper.get('#publish-form button[type=submit]').text()).toBe('提交审核');
+    await app.savePublish();
+    expect(app.state.toast.message).toBe('提交成功，请等待管理员审核');
+  });
+  it('retains administrator edits and reports rejection without showing success', async () => {
+    const { app, server } = await environment({ user: { ...user(), role: 'ADMIN' } });
+    await app.openPublish(21);
+    server.respond = call => call.path === '/api/items/21' && call.method === 'PUT'
+      ? { status: 409, data: { error: '已有申领历史，不能直接修改' } } : null;
+    app.state.publish.draft.title = '待处理的修改'; await app.savePublish();
+    expect(app.state.publish.open).toBe(true);
+    expect(app.state.publish.draft.title).toBe('待处理的修改');
+    expect(app.state.toast.error).toBe(true);
+    expect(app.state.toast.message).toContain('不能直接修改');
   });
   it.each(['approve', 'reject', 'complete', 'cancel'])('submits the admin claim %s action with its explanation', async operation => {
     const { app, server } = await environment({ user: { ...user(), role: 'ADMIN' } });

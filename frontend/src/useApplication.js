@@ -246,9 +246,10 @@ export function useApplication() {
       const images = state.publish.files.length
         ? await Promise.all(state.publish.files.map(file => upload(file, 'PUBLIC'))) : state.publish.images;
       const id = state.publish.editing;
+      const adminEditing = administrator.value && !!id;
       await api('/api/items' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: { ...state.publish.draft, images } });
       state.publish.open = false;
-      toast('提交成功，请等待管理员审核');
+      toast(adminEditing ? '更改已确认，已生效' : '提交成功，请等待管理员审核');
       await navigate(state.page.startsWith('admin-') ? state.page : 'mine');
     } catch (error) { state.publish.error = error.message; toast(error.message, true); }
     finally { state.publish.busy = false; }
